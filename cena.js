@@ -66,7 +66,12 @@ var __spreadValues = (a, b) => {
     ctl.maxDistance = 7;
     ctl.maxPolarAngle = 1.62;
     ctl.enablePan = true;
-    let raiz = null, moveis = [], abre = 0, alvo = 0, mostraCotas = true, sujo = 1, ultimo = null, enquadrado = false, cotasG = null, selId = null, realces = {};
+    let fundos = {};
+    const naSombra = (m) => {
+      const f = fundos[m.uuid] = fundos[m.uuid] || { m: m.clone(), cor: m.color.clone() };
+      return f.m;
+    };
+    let raiz = null, moveis = [], abre = 0, alvo = 0, mostraCotas = true, mostraTampo = true, tampoG = null, sujo = 1, ultimo = null, enquadrado = false, cotasG = null, selId = null, realces = {};
     const tex = {};
     const rnd = (s) => () => (s = s * 16807 % 2147483647) / 2147483647;
     function madeira(cor) {
@@ -233,6 +238,8 @@ var __spreadValues = (a, b) => {
         scene.remove(raiz);
         limpar(raiz);
       }
+      Object.values(fundos).forEach((f) => f.m.dispose());
+      fundos = {};
       raiz = new T.Group();
       scene.add(raiz);
       moveis = [];
@@ -309,10 +316,10 @@ var __spreadValues = (a, b) => {
           [[x, y, z, Math.max(1, u.x), h, d], [x + u.x + u.w, y, z, Math.max(1, w - u.x - u.w), h, d], [x + u.x, y, z + u.d, u.w, h, Math.max(1, d - u.d)]].forEach((b) => dest.add(caixa(b, mat, 0, off)));
           return;
         }
-        dest.add(caixa(q.box, mat, (_a = q.eixo) != null ? _a : eixoDe(q.box, q.c), off));
+        dest.add(caixa(q.box, q.n === "Bandeira" ? naSombra(mat) : mat, (_a = q.eixo) != null ? _a : eixoDe(q.box, q.c), off));
         if (q.fm !== q.mat && q.fita[0]) {
           const [x, y, z, w, h, d] = q.box;
-          dest.add(caixa([x, y, z + d, w, h, 0.8], mdf(mt(q.fm)), w > h ? 0 : 1, off));
+          dest.add(caixa([x, y, z + d, w, h, 0.8], naSombra(mdf(mt(q.fm))), w > h ? 0 : 1, off));
         }
       });
       if (m.mont === "pes") for (let i = 0, n = 1 + Math.ceil(L / 700); i < n; i++) for (const z of [60, r.pc - 60]) {
@@ -335,7 +342,10 @@ var __spreadValues = (a, b) => {
       }
       const tam2 = extr(sh, tp.e * K, mT);
       tam2.position.y = r.A * K;
-      mv.add(tam2);
+      tampoG = new T.Group();
+      tampoG.visible = mostraTampo;
+      mv.add(tampoG);
+      tampoG.add(tam2);
       const topo = r.A + tp.e;
       if (cu.tem) {
         const h = cb.h, base = cb.t === "apoio" ? topo : cb.t === "semi" ? topo - h * 0.5 : cb.t === "esculpida" ? topo - h : r.A - h, altC = cb.t === "semi" || cb.t === "apoio" || cb.t === "embutida" ? h : h - 2;
@@ -345,7 +355,7 @@ var __spreadValues = (a, b) => {
         ral.position.y = 0.015;
         g.add(anel, fun, ral);
         g.position.set(cu.x * K, base * K, cu.z * K);
-        mv.add(g);
+        tampoG.add(g);
         const mt2 = metal(m.pux.cor === "dourado" ? "dourado" : m.pux.cor), at = (cb.t === "apoio" ? h + 120 : 170) * K, z0 = Math.max(35, cu.z - cb.p / 2 - 35) * K, tr = new T.Group(), c1 = cil(0.012, at, mt2), c2 = cil(0.01, 0.15, mt2), c3 = cil(0.01, 0.03, mt2), c4 = cil(0.02, 0.012, mt2);
         c1.position.y = at / 2;
         c2.rotation.x = Math.PI / 2;
@@ -354,7 +364,7 @@ var __spreadValues = (a, b) => {
         c4.position.y = 6e-3;
         tr.add(c1, c2, c3, c4);
         tr.position.set(cu.x * K, topo * K, z0);
-        mv.add(tr);
+        tampoG.add(tr);
       }
       if (p.opc.espelho) {
         const w = Math.min(L, 1200), h = 800, e = new T.Mesh(new T.BoxGeometry(w * K, h * K, 6e-3), liso("#cfd6d8", { metalness: 1, roughness: 0.04 }));
@@ -407,6 +417,7 @@ var __spreadValues = (a, b) => {
     function posicionar() {
       R.shadowMap.needsUpdate = true;
       const k = abre * abre * (3 - 2 * abre);
+      Object.values(fundos).forEach((f) => f.m.color.copy(f.cor).multiplyScalar(0.38 + 0.62 * k));
       moveis.forEach((o) => {
         if (o.tipo === "porta") {
           o.g.rotation.y = o.s * k * 1.66;
@@ -502,6 +513,12 @@ var __spreadValues = (a, b) => {
       cotas: (v) => {
         mostraCotas = v;
         if (cotasG) cotasG.visible = v;
+        sujo = 2;
+      },
+      tampo: (v) => {
+        mostraTampo = v;
+        if (tampoG) tampoG.visible = v;
+        R.shadowMap.needsUpdate = true;
         sujo = 2;
       },
       foto: () => new Promise((ok) => {

@@ -160,12 +160,23 @@ function calc(p, mats) {
     its.forEach((it, j) => {
       const h = Math.max(30, num(it.h) ? it.h : hA), yb = yt - h, id = i + '-' + j, sel = [i, j], topo = yt === y1R, base = j === its.length - 1;
       const gx = ov ? g / 2 : g, fx0 = xl + gx, fx1 = xr - gx;
-      let fy0 = yb + (!ov && base ? g : g / 2); let fy1 = yt - (!ov && topo ? g : g / 2);
-      const px = puxDe(it), ehF = it.t !== 'nicho';
+      const px = puxDe(it), ehF = it.t !== 'nicho', ft = num(m.ft) ? m.ft : 5; // ft: folga entre a frente e o tampo
+      let fy0 = yb + (!ov && base ? g : g / 2); let fy1 = yt - (!ov && topo ? g : ov && topo && px !== 'c45' ? ft : g / 2);
       if (!ov && its[j + 1] && its[j + 1].t === 'nicho') fy0 += e / 2;      // frente embutida respeita a prateleira do nicho
       if (!ov && its[j - 1] && its[j - 1].t === 'nicho') fy1 -= e / 2;
       if (ehF && it.t !== 'fixa') { if (px === 'c45') fy1 -= m.pux.vao; if (px === 'perf') fy1 -= m.pux.desc; }
       const fh = fy1 - fy0, zf = ov ? pc : P - ef;
+      // Bandeira: régua na cor das frentes, atrás do topo da porta. Fecha o vão e serve de batente.
+      // Nas gavetas entra só quando o vão deixaria ver o interior (corte 45° ou perfil).
+      let bb = null;
+      if (ehF && it.t !== 'fixa' && m.band !== false) {
+        const cima = its[j - 1], ab = fy1 - (px === 'c45' ? ef : 0), teto = topo ? A - e : cima.t === 'nicho' ? yt - e / 2 : yt + 12;
+        const vaza = topo ? ab < (ov ? A - e + 3 : A - e - 8) : (cima.t === 'nicho' ? ab < yt - e / 2 - 5 : yt - ab > 8);
+        if (it.t !== 'gaveta' || vaza) {
+          bb = Math.min(ab - (it.t === 'gaveta' ? 12 : 20), teto - (it.t === 'gaveta' ? 40 : 50)); bb = teto - Math.ceil(teto - bb);
+          peca('Bandeira', 'bnd' + i, w, teto - bb, ef, 'F', [1, 0, 0, 0], [xi, bb, zf - ef, w, teto - bb, ef], { nota: 'Fixar entre as laterais, rente à frente da caixa' + (ov ? '' : ', atrás da porta') }); trav++;
+        }
+      }
       if (h < 100 && ehF) aviso(`${nm}: frente com só ${Math.round(h)} mm de altura.`, sel);
       const iy0 = base ? e : yb, iy1 = topo ? A - e : yt;
       const viz = its[j + 1];
@@ -216,8 +227,9 @@ function calc(p, mats) {
         if (len < 250) aviso(`${nm}: não cabe corrediça de 250 mm nesta profundidade.`, sel);
         const lg = Math.max(250, len);
         ferr(`cor|${ct}|${lg}|${am}`, `${cr.n} ${lg} mm${am ? ' com amortecedor' : ''}`, 1, 'par', 'Ferragens');
-        const wb = w - cr.desc, hb = Math.max(60, Math.min(220, Math.floor(h - 50))), zb = zf - lg, bx = xi + cr.desc / 2, by = yb + 25, grp = id;
+        const wb = w - cr.desc, hu = Math.floor(Math.min(yt - 25, bb === null ? Infinity : bb - 5) - (yb + 25)), hb = Math.max(60, Math.min(220, hu)), zb = zf - lg, bx = xi + cr.desc / 2, by = yb + 25, grp = id;
         const it15 = 15, inn = wb - 2 * it15, G = { grp };
+        if (hu < 60) aviso(`${nm}: a gaveta fica rasa demais para caber abaixo da bandeira. Aumente a altura deste item.`, sel);
         if (inn < 120) aviso(`${nm}: gaveta estreita demais (${Math.round(inn)} mm internos).`, sel);
         // recorte em U para sifão ou cuba
         const topoG = by + hb, noModulo = tem && cxC > xi && cxC < xi + w;

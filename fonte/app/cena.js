@@ -32,7 +32,10 @@ window.criarCena = function (el, aoTocar) {
   const sol = new T.DirectionalLight('#fff8f0', .62); sol.castShadow = true; sol.shadow.mapSize.set(leve ? 1024 : 2048, leve ? 1024 : 2048); sol.shadow.radius = 6; sol.shadow.bias = -0.0004; sol.shadow.normalBias = 0.01;
   Object.assign(sol.shadow.camera, { left: -2, right: 2, top: 2.4, bottom: -1.4, near: .1, far: 9 }); scene.add(sol, sol.target);
   const ctl = new T.OrbitControls(cam, R.domElement); ctl.enableDamping = true; ctl.minDistance = .6; ctl.maxDistance = 7; ctl.maxPolarAngle = 1.62; ctl.enablePan = true;
-  let raiz = null, moveis = [], abre = 0, alvo = 0, mostraCotas = true, sujo = 1, ultimo = null, enquadrado = false, cotasG = null, selId = null, realces = {};
+  // peças que ficam no fundo dos vãos: escuras com o móvel fechado, na cor normal ao abrir
+  let fundos = {};
+  const naSombra = m => { const f = fundos[m.uuid] = fundos[m.uuid] || { m: m.clone(), cor: m.color.clone() }; return f.m; };
+  let raiz = null, moveis = [], abre = 0, alvo = 0, mostraCotas = true, mostraTampo = true, tampoG = null, sujo = 1, ultimo = null, enquadrado = false, cotasG = null, selId = null, realces = {};
 
   /* texturas */
   const tex = {};
@@ -107,7 +110,7 @@ window.criarCena = function (el, aoTocar) {
 
   function montar(r, p, mats) {
     ultimo = { r, p, mats }; if (raiz) { scene.remove(raiz); limpar(raiz); }
-    raiz = new T.Group(); scene.add(raiz); moveis = []; realces = {};
+    Object.values(fundos).forEach(f => f.m.dispose()); fundos = {}; raiz = new T.Group(); scene.add(raiz); moveis = []; realces = {};
     const m = p.mov, L = r.L, y0 = r.yBase, mt = id => mats.find(x => x.id === id) || M.MATS[0];
     // ambiente: origem no canto esquerdo do móvel, piso em y = 0
     const xa = r.folE === null ? -1500 : -r.folE, xb = r.folD === null ? L + 1500 : L + r.folD, alt = Math.min(2700, r.vao.altura || 2500), prof = 2600;
@@ -139,8 +142,8 @@ window.criarCena = function (el, aoTocar) {
       }
       const dest = q.grp ? grupo(q.grp) : mv;
       if (q.U) { const [x, y, z, w, h, d] = q.box, u = q.U; [[x, y, z, Math.max(1, u.x), h, d], [x + u.x + u.w, y, z, Math.max(1, w - u.x - u.w), h, d], [x + u.x, y, z + u.d, u.w, h, Math.max(1, d - u.d)]].forEach(b => dest.add(caixa(b, mat, 0, off))); return; }
-      dest.add(caixa(q.box, mat, q.eixo ?? eixoDe(q.box, q.c), off));
-      if (q.fm !== q.mat && q.fita[0]) { const [x, y, z, w, h, d] = q.box; dest.add(caixa([x, y, z + d, w, h, .8], mdf(mt(q.fm)), w > h ? 0 : 1, off)); } // fita colorida na borda da frente
+      dest.add(caixa(q.box, q.n === 'Bandeira' ? naSombra(mat) : mat, q.eixo ?? eixoDe(q.box, q.c), off));
+      if (q.fm !== q.mat && q.fita[0]) { const [x, y, z, w, h, d] = q.box; dest.add(caixa([x, y, z + d, w, h, .8], naSombra(mdf(mt(q.fm))), w > h ? 0 : 1, off)); } // fita colorida na borda da frente
     });
     if (m.mont === 'pes') for (let i = 0, n = 1 + Math.ceil(L / 700); i < n; i++) for (const z of [60, r.pc - 60]) { const c = cil(.018, y0 * K, metal(m.pux.cor)); c.position.set((50 + (L - 100) * i / (n - 1)) * K, -y0 * K / 2, z * K); mv.add(c); }
 
@@ -150,16 +153,16 @@ window.criarCena = function (el, aoTocar) {
     const W = L + bE + bD, D = r.P + tp.bf, sh = new T.Shape(); sh.moveTo(-bE * K, 0); sh.lineTo((L + bD) * K, 0); sh.lineTo((L + bD) * K, -D * K); sh.lineTo(-bE * K, -D * K); sh.closePath();
     const cu = r.cuba, furo = cu.tem && cb.t !== 'apoio';
     if (furo) { const h = redondo((cb.l - 16) * K, (cb.p - 16) * K, .06, 1), pts = h.getPoints(12).map(q => new T.Vector2(q.x + cu.x * K, q.y - cu.z * K)); sh.holes.push(new T.Path(pts)); }
-    const tam = extr(sh, tp.e * K, mT); tam.position.y = r.A * K; mv.add(tam);
+    const tam = extr(sh, tp.e * K, mT); tam.position.y = r.A * K; tampoG = new T.Group(); tampoG.visible = mostraTampo; mv.add(tampoG); tampoG.add(tam);
     const topo = r.A + tp.e;
     if (cu.tem) {
       const h = cb.h, base = cb.t === 'apoio' ? topo : cb.t === 'semi' ? topo - h * .5 : cb.t === 'esculpida' ? topo - h : r.A - h, altC = cb.t === 'semi' || cb.t === 'apoio' || cb.t === 'embutida' ? h : h - 2;
       const mC = cb.t === 'esculpida' ? mT : lou, fora = redondo(cb.l * K, cb.p * K, .07), dent = redondo((cb.l - 26) * K, (cb.p - 26) * K, .06, 1); fora.holes.push(dent);
       const g = new T.Group(), anel = extr(fora, altC * K, mC), fun = extr(redondo((cb.l - 6) * K, (cb.p - 6) * K, .06), .012, mC), ral = cil(.022, .004, metal('inox')); ral.position.y = .015;
-      g.add(anel, fun, ral); g.position.set(cu.x * K, base * K, cu.z * K); mv.add(g);
+      g.add(anel, fun, ral); g.position.set(cu.x * K, base * K, cu.z * K); tampoG.add(g);
       // torneira
       const mt = metal(m.pux.cor === 'dourado' ? 'dourado' : m.pux.cor), at = (cb.t === 'apoio' ? h + 120 : 170) * K, z0 = Math.max(35, cu.z - cb.p / 2 - 35) * K, tr = new T.Group(), c1 = cil(.012, at, mt), c2 = cil(.01, .15, mt), c3 = cil(.01, .03, mt), c4 = cil(.02, .012, mt);
-      c1.position.y = at / 2; c2.rotation.x = Math.PI / 2; c2.position.set(0, at - .01, .07); c3.position.set(0, at - .025, .14); c4.position.y = .006; tr.add(c1, c2, c3, c4); tr.position.set(cu.x * K, topo * K, z0); mv.add(tr);
+      c1.position.y = at / 2; c2.rotation.x = Math.PI / 2; c2.position.set(0, at - .01, .07); c3.position.set(0, at - .025, .14); c4.position.y = .006; tr.add(c1, c2, c3, c4); tr.position.set(cu.x * K, topo * K, z0); tampoG.add(tr);
     }
     if (p.opc.espelho) { const w = Math.min(L, 1200), h = 800, e = new T.Mesh(new T.BoxGeometry(w * K, h * K, .006), liso('#cfd6d8', { metalness: 1, roughness: .04 })); e.position.set(L / 2 * K, (r.topo + 250 + h / 2) * K, .006); raiz.add(e); }
 
@@ -183,6 +186,7 @@ window.criarCena = function (el, aoTocar) {
   function posicionar() {
     R.shadowMap.needsUpdate = true;
     const k = abre * abre * (3 - 2 * abre);
+    Object.values(fundos).forEach(f => f.m.color.copy(f.cor).multiplyScalar(.38 + .62 * k));
     moveis.forEach(o => { if (o.tipo === 'porta') { o.g.rotation.y = o.s * k * 1.66; o.g.position.x = o.x - o.s * k * (o.d + .003); o.g.position.z = o.z + k * o.d; } else o.g.position.z = k * .3; });
   }
   function enquadrar() {
@@ -219,6 +223,7 @@ window.criarCena = function (el, aoTocar) {
   return {
     montar, enquadrar, realcar, tam, abrir: v => { alvo = v ? 1 : 0; sujo = 2; }, aberto: () => alvo === 1,
     cotas: v => { mostraCotas = v; if (cotasG) cotasG.visible = v; sujo = 2; },
+    tampo: v => { mostraTampo = v; if (tampoG) tampoG.visible = v; R.shadowMap.needsUpdate = true; sujo = 2; },
     foto: () => new Promise(ok => { const c = cotasG && cotasG.visible, s = selId; realcar(null); pinta(); dom.toBlob(b => { realcar(s); ok(b); }, 'image/png'); }),
   };
 };

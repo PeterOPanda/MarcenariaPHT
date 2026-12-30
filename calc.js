@@ -183,9 +183,9 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
       its.forEach((it, j) => {
         const h = Math.max(30, num(it.h) ? it.h : hA), yb = yt - h, id = i + "-" + j, sel = [i, j], topo = yt === y1R, base = j === its.length - 1;
         const gx = ov ? g / 2 : g, fx0 = xl + gx, fx1 = xr - gx;
+        const px = puxDe(it), ehF = it.t !== "nicho", ft = num(m.ft) ? m.ft : 5;
         let fy0 = yb + (!ov && base ? g : g / 2);
-        let fy1 = yt - (!ov && topo ? g : g / 2);
-        const px = puxDe(it), ehF = it.t !== "nicho";
+        let fy1 = yt - (!ov && topo ? g : ov && topo && px !== "c45" ? ft : g / 2);
         if (!ov && its[j + 1] && its[j + 1].t === "nicho") fy0 += e / 2;
         if (!ov && its[j - 1] && its[j - 1].t === "nicho") fy1 -= e / 2;
         if (ehF && it.t !== "fixa") {
@@ -193,6 +193,17 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
           if (px === "perf") fy1 -= m.pux.desc;
         }
         const fh = fy1 - fy0, zf = ov ? pc : P - ef;
+        let bb = null;
+        if (ehF && it.t !== "fixa" && m.band !== false) {
+          const cima = its[j - 1], ab = fy1 - (px === "c45" ? ef : 0), teto = topo ? A - e : cima.t === "nicho" ? yt - e / 2 : yt + 12;
+          const vaza = topo ? ab < (ov ? A - e + 3 : A - e - 8) : cima.t === "nicho" ? ab < yt - e / 2 - 5 : yt - ab > 8;
+          if (it.t !== "gaveta" || vaza) {
+            bb = Math.min(ab - (it.t === "gaveta" ? 12 : 20), teto - (it.t === "gaveta" ? 40 : 50));
+            bb = teto - Math.ceil(teto - bb);
+            peca("Bandeira", "bnd" + i, w, teto - bb, ef, "F", [1, 0, 0, 0], [xi, bb, zf - ef, w, teto - bb, ef], { nota: "Fixar entre as laterais, rente à frente da caixa" + (ov ? "" : ", atrás da porta") });
+            trav++;
+          }
+        }
         if (h < 100 && ehF) aviso("".concat(nm, ": frente com só ").concat(Math.round(h), " mm de altura."), sel);
         const iy0 = base ? e : yb, iy1 = topo ? A - e : yt;
         const viz = its[j + 1];
@@ -252,8 +263,9 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
           if (len < 250) aviso("".concat(nm, ": não cabe corrediça de 250 mm nesta profundidade."), sel);
           const lg = Math.max(250, len);
           ferr("cor|".concat(ct, "|").concat(lg, "|").concat(am), "".concat(cr.n, " ").concat(lg, " mm").concat(am ? " com amortecedor" : ""), 1, "par", "Ferragens");
-          const wb = w - cr.desc, hb = Math.max(60, Math.min(220, Math.floor(h - 50))), zb = zf - lg, bx = xi + cr.desc / 2, by = yb + 25, grp = id;
+          const wb = w - cr.desc, hu = Math.floor(Math.min(yt - 25, bb === null ? Infinity : bb - 5) - (yb + 25)), hb = Math.max(60, Math.min(220, hu)), zb = zf - lg, bx = xi + cr.desc / 2, by = yb + 25, grp = id;
           const it15 = 15, inn = wb - 2 * it15, G = { grp };
+          if (hu < 60) aviso("".concat(nm, ": a gaveta fica rasa demais para caber abaixo da bandeira. Aumente a altura deste item."), sel);
           if (inn < 120) aviso("".concat(nm, ": gaveta estreita demais (").concat(Math.round(inn), " mm internos)."), sel);
           const topoG = by + hb, noModulo = tem && cxC > xi && cxC < xi + w;
           const bateCuba = noModulo && desce > 0 && topoG > A - desce - 5;

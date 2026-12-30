@@ -85,6 +85,7 @@ dialog{border:0;border-radius:10px;background:var(--bg);color:var(--ink);padding
 .marca{position:relative;cursor:crosshair}.marca img{width:100%;display:block;border-radius:4px}.marca i{position:absolute;width:26px;height:26px;margin:-13px 0 0 -13px;border-radius:50%;background:#d8261c;color:#fff;font:600 14px/26px Barlow,sans-serif;text-align:center}
 #aviso{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:11px 18px;border-radius:6px;z-index:9;width:max-content;max-width:calc(100vw - 32px);font-weight:500}
 @media(max-width:899px){
+ .lg{display:none}
  #barra3d{left:8px;gap:4px;flex-wrap:nowrap}#barra3d button{flex:1 1 auto;padding:0 6px;font-size:13px}
  #abas{order:9;position:fixed;left:0;right:0;bottom:0;background:var(--sup);border-top:1px solid var(--fio);z-index:5}#abas button{flex:1;padding:0 4px;border-bottom:0;border-top:3px solid transparent;min-height:58px}
  body.com #tela,body.com #painel{padding-bottom:90px}
