@@ -18,7 +18,52 @@ var __spreadValues = (a, b) => {
 };
 var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
 {
-  let avisa2 = function(t) {
+  let arruma2 = function(p) {
+    if (p.mov) {
+      p.movs = p.movs || [p.mov];
+      delete p.mov;
+    }
+    p.movs = p.movs || [];
+    p.amb = p.amb || "banheiro";
+    p.forma = p.forma || "I";
+    if (!num(p.canto)) p.canto = 50;
+    p.ger = p.ger || { fogao: "cook", portas: "abrir", corF: "carvalho", aereo: true };
+    p.ger.comp = p.ger.comp || {};
+    p.movs.forEach((m) => {
+      if (m.kind === "vao") return;
+      m.kind = m.kind || "gab";
+      if (!m.sis) Object.assign(m, { sis: "ext", corI: "branco", painE: !m.fechE, painD: !m.fechD, painB: false });
+      if (m.band === void 0) m.band = true;
+      if (!num(m.ft)) m.ft = 5;
+    });
+    const ws = M.paredes(p);
+    if (ws.includes("B")) {
+      p.medB = p.medB || medVazia();
+      p.medB.pe = true;
+      p.med.pd = true;
+    }
+    if (ws.includes("C")) {
+      p.medC = p.medC || medVazia();
+      p.medC.pd = true;
+      p.med.pe = true;
+    }
+    return p;
+  }, set2 = function(path, v) {
+    const [a, ...ks] = path.split(".");
+    if (!ks.length) {
+      P[a] = v;
+      return;
+    }
+    if (a === "mov" && M.GERAIS.includes(ks[0])) {
+      const k = mv().kind;
+      P.movs.forEach((m) => {
+        if (m.kind !== "vao" && (m === mv() || alvo === "todos" || alvo === "tipo" && m.kind === k)) poe(m, ks, v);
+      });
+      return;
+    }
+    if (!raizDe(a)) P[a] = {};
+    poe(raizDe(a), ks, v);
+  }, avisa2 = function(t) {
     const a = $("aviso");
     a.textContent = t;
     a.hidden = false;
@@ -70,7 +115,7 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
         const k = localStorage.key(i);
         if (k.startsWith("mpht:p:")) {
           const p = guarda.ler(k);
-          if (p && p.id) projs[p.id] = p;
+          if (p && p.id) projs[p.id] = arruma2(p);
         }
       }
     } catch (e) {
@@ -86,12 +131,11 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
       if (mortos.has(id) || !r || !r.med) return;
       const l = projs[id];
       if (l && (sujos.has(id) ? true : l.alt >= r.alt)) return;
-      projs[id] = copia(r);
+      projs[id] = arruma2(copia(r));
       guarda.por("mpht:p:" + id, r);
       mudou = true;
       if (P && P.id === id) {
         P = projs[id];
-        atualizaMov2(P.mov);
         hist = [];
       }
     });
@@ -136,14 +180,16 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
     });
   }, telaLista2 = function() {
     const l = Object.values(projs).sort((a, b) => b.alt - a.alt);
-    $("tela").innerHTML = l.length ? '<div class="lin sep"><h1>Projetos</h1><div class="lin"><button data-a="precos">Cadastro de preços</button><button class="pri" data-a="novo">Novo projeto</button></div></div><div style="margin-top:14px">'.concat(l.map((p) => '<div class="proj"><button data-abre="'.concat(esc(p.id), '"><strong>').concat(esc(p.nome), '</strong><span class="leve pq">').concat(esc(p.cliente || "Sem cliente"), " · ").concat(pronta(p) ? "gabinete ".concat(mm(p.mov.L), " × ").concat(mm(p.mov.A), " × ").concat(mm(p.mov.P)) : p.med.fotos.length ? "medição em rascunho" : "medição em rascunho, falta foto", '</span></button><button class="ico" data-menu="').concat(esc(p.id), '" aria-label="Opções de ').concat(esc(p.nome), '"><svg viewBox="0 0 24 24"><path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3.4"/></svg></button></div>')).join(""), '</div><p style="margin-top:18px"><button class="txt" data-a="exemplo">Abrir o projeto de exemplo</button></p>').concat(rodape()) : '<div class="vazio">'.concat(desenhoVazio, '<h1>Comece pela medição do primeiro banheiro</h1><p>Anote as distâncias a partir da cruz do laser, anexe uma foto e monte o gabinete em 3D. As peças, o corte e o custo saem do mesmo projeto.</p><div class="lin"><button class="pri" data-a="novo">Novo projeto</button><button data-a="exemplo">Ver um exemplo pronto</button><button class="txt" data-a="precos">Cadastro de preços</button></div>').concat(rodape(), "</div>");
+    $("tela").innerHTML = l.length ? '<div class="lin sep"><h1>Projetos</h1><div class="lin"><button data-a="precos">Cadastro de preços</button><button class="pri" data-a="novo">Novo projeto</button></div></div><div style="margin-top:14px">'.concat(l.map((p) => '<div class="proj"><button data-abre="'.concat(esc(p.id), '"><strong>').concat(esc(p.nome), '</strong><span class="leve pq">').concat(esc(p.cliente || "Sem cliente"), " · ").concat(AMB[p.amb], " · ").concat(resumo(p), '</span></button><button class="ico" data-menu="').concat(esc(p.id), '" aria-label="Opções de ').concat(esc(p.nome), '"><svg viewBox="0 0 24 24"><path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3.4"/></svg></button></div>')).join(""), '</div><div class="pil sec"><h2>Exemplos prontos</h2>').concat(exemplos, "</div>").concat(rodape()) : '<div class="vazio">'.concat(desenhoVazio, '<h1>Comece pela medição do ambiente</h1><p>Anote as distâncias a partir da cruz do laser, anexe uma foto e monte banheiro, cozinha ou guarda-roupa em 3D. As peças, o corte e o custo saem do mesmo projeto.</p><div class="lin"><button class="pri" data-a="novo">Novo projeto</button><button class="txt" data-a="precos">Cadastro de preços</button></div><h2>Exemplos prontos</h2>').concat(exemplos).concat(rodape(), "</div>");
   }, telaMedir2 = function() {
-    const m = P.med, ent = (k, i, r) => '<input id="m-'.concat(k, "-").concat(i, '" data-b="med.').concat(k, ".").concat(i, '" data-t="n" inputmode="decimal" autocomplete="off" placeholder=" " aria-label="').concat(r, " ").concat(i + 1, '" value="').concat(mostra(m[k][i]), '">'), lin = (k, r) => m[k].map((_, i) => ent(k, i, r)).join("");
-    $("tela").innerHTML = '<div class="pil"><div class="lin sep"><h1>Medição</h1><div style="width:210px">'.concat(seg("Pontos por lado", "med.n", [[3, "3"], [5, "5"]]), '</div></div>\n  <p class="leve">Projete a cruz na parede do fundo. Meça em milímetros da linha vermelha até cada superfície, da esquerda para a direita e de cima para baixo.</p>\n  <div class="quadro"><div class="h">').concat(lin("teto", "Até o teto, ponto"), '</div><div class="v">').concat(m.pe ? lin("esq", "Até a parede esquerda, altura") : '<span class="livre">Lado livre</span>', '</div><svg id="dia"></svg><div class="v">').concat(m.pd ? lin("dir", "Até a parede direita, altura") : '<span class="livre">Lado livre</span>', '</div><div class="h">').concat(lin("piso", "Até o piso, ponto"), '</div></div>\n  <div class="lin">').concat(tick("Tem parede à esquerda", "med.pe")).concat(tick("Tem parede à direita", "med.pd"), '</div>\n  <div id="res"></div>\n  <h2>Fotos do espaço</h2><p class="leve">Pelo menos uma foto é obrigatória. Tire uma com a cruz do laser ligada para registrar o eixo das medidas.</p>\n  <div class="fotos">').concat(m.fotos.map((f) => '<button class="foto" data-verfoto="'.concat(esc(f.id), '"><img data-foto="').concat(esc(f.id), '" alt="Foto: ').concat(esc(f.l), '"><span>').concat(esc(f.l)).concat(f.marcas.length ? " · ".concat(f.marcas.length, " ").concat(f.marcas.length > 1 ? "marcações" : "marcação") : "", "</span></button>")).join(""), '<label class="add">').concat(m.fotos.length ? "Adicionar foto" : "Tirar ou anexar foto", '<input id="arq" type="file" accept="image/*" multiple></label></div>\n  <h2>Pontos na parede</h2><p class="leve">Esgoto, água, registros e tomadas, medidos a partir da mesma cruz.</p>\n  <div>').concat(m.pts.map((q, i) => '<div class="pt">'.concat(escolha("Tipo", "med.pts.".concat(i, ".t"), Object.entries(M.PONTOS))).concat(campo("Observação", "med.pts.".concat(i, ".o"), { t: "s" }), '<button class="ico perigo" data-tira="med.pts.').concat(i, '" aria-label="Remover ponto"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>\n   <div class="par">').concat(campo("Da vertical", "med.pts.".concat(i, ".x"))).concat(escolha("&nbsp;", "med.pts.".concat(i, ".sx"), [["e", "à esquerda"], ["d", "à direita"]]), '</div><div class="par">').concat(campo("Da horizontal", "med.pts.".concat(i, ".y"))).concat(escolha("&nbsp;", "med.pts.".concat(i, ".sy"), [["b", "abaixo"], ["c", "acima"]]), "</div></div>")).join(""), '</div>\n  <div><button data-a="ponto">Adicionar ponto</button></div>\n  <div class="sec g2 duas"><div class="pil"><h2>Fundo</h2><p class="leve pq">Gire o laser até a linha correr paralela à parede e meça da linha até o fundo em 9 pontos. Mostra barriga e desaprumo.</p><div class="g3">').concat(lin("fundo", "Fundo, ponto"), '</div></div>\n  <div class="pil"><h2>Esquadro dos cantos</h2><p class="leve pq">Marque 600 mm na parede do fundo e 800 mm na lateral. Se a diagonal der 1.000 mm, o canto tem 90°.</p>\n  ').concat([["pe", "qe", "Canto esquerdo"], ["pd", "qd", "Canto direito"]].filter((c) => m[c[0]]).map(([, k, r]) => '<div><h3 style="margin-bottom:6px">'.concat(r, '</h3><div class="g3">').concat(campo("Fundo", "med.".concat(k, ".a"))).concat(campo("Lateral", "med.".concat(k, ".b"))).concat(campo("Diagonal", "med.".concat(k, ".d")), "</div></div>")).join(""), '</div></div>\n  <label class="c sec">Observações (box, abertura da porta, rodapé)<textarea id="f-obs" rows="3" data-b="med.obs" data-t="s">').concat(esc(m.obs), '</textarea></label><div id="fim"></div></div>');
+    const ws = M.paredes(P);
+    if (!ws.includes(wM)) wM = "A";
+    const m = medW(), fotos = P.med.fotos, cE = wM === "B" || wM === "A" && ws.includes("C"), cD = wM === "C" || wM === "A" && ws.includes("B"), ent = (k, i, r) => '<input id="m-'.concat(k, "-").concat(i, '" data-b="med.').concat(k, ".").concat(i, '" data-t="n" inputmode="decimal" autocomplete="off" placeholder=" " aria-label="').concat(r, " ").concat(i + 1, '" value="').concat(mostra(m[k][i]), '">'), lin = (k, r) => m[k].map((_, i) => ent(k, i, r)).join("");
+    $("tela").innerHTML = '<div class="pil"><div class="lin sep"><h1>Medição</h1><div style="width:210px">'.concat(seg("Pontos por lado", "med.n", [[3, "3"], [5, "5"]]), "</div></div>\n  ").concat(ws.length > 1 ? '<div class="seg" role="group" aria-label="Parede">'.concat(ws.map((w) => '<button data-parede="'.concat(w, '" aria-pressed="').concat(w === wM, '">Parede ').concat(M.PAREDE[w].toLowerCase()).concat(M.faltas(__spreadProps(__spreadValues({}, P[M.CHMED[w]]), { fotos: [1] })).length ? "" : " ✓", "</button>")).join(""), "</div>") : "", '\n  <p class="leve">Projete a cruz na parede ').concat(ws.length > 1 ? M.PAREDE[wM].toLowerCase() + ", olhando de frente para ela" : "do fundo", '. Meça em milímetros da linha vermelha até cada superfície, da esquerda para a direita e de cima para baixo.</p>\n  <div class="quadro"><div class="h">').concat(lin("teto", "Até o teto, ponto"), '</div><div class="v">').concat(m.pe ? lin("esq", "Até a parede esquerda, altura") : '<span class="livre">Lado livre</span>', '</div><svg id="dia"></svg><div class="v">').concat(m.pd ? lin("dir", "Até a parede direita, altura") : '<span class="livre">Lado livre</span>', '</div><div class="h">').concat(lin("piso", "Até o piso, ponto"), '</div></div>\n  <div class="lin">').concat(cE ? '<span class="leve">À esquerda fica o canto com a outra parede.</span>' : tick("Tem parede à esquerda", "med.pe")).concat(cD ? '<span class="leve">À direita fica o canto com a outra parede.</span>' : tick("Tem parede à direita", "med.pd"), '</div>\n  <div id="res"></div>\n  <h2>Fotos do espaço</h2><p class="leve">Pelo menos uma foto é obrigatória. Tire uma com a cruz do laser ligada para registrar o eixo das medidas.</p>\n  <div class="fotos">').concat(fotos.map((f) => '<button class="foto" data-verfoto="'.concat(esc(f.id), '"><img data-foto="').concat(esc(f.id), '" alt="Foto: ').concat(esc(f.l), '"><span>').concat(esc(f.l)).concat(f.marcas.length ? " · ".concat(f.marcas.length, " ").concat(f.marcas.length > 1 ? "marcações" : "marcação") : "", "</span></button>")).join(""), '<label class="add">').concat(fotos.length ? "Adicionar foto" : "Tirar ou anexar foto", '<input id="arq" type="file" accept="image/*" multiple></label></div>\n  <h2>Pontos na parede</h2><p class="leve">Esgoto, água, registros e tomadas, medidos a partir da mesma cruz.</p>\n  <div>').concat(m.pts.map((q, i) => '<div class="pt">'.concat(escolha("Tipo", "med.pts.".concat(i, ".t"), Object.entries(M.PONTOS))).concat(campo("Observação", "med.pts.".concat(i, ".o"), { t: "s" }), '<button class="ico perigo" data-tira="med.pts.').concat(i, '" aria-label="Remover ponto"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>\n   <div class="par">').concat(campo("Da vertical", "med.pts.".concat(i, ".x"))).concat(escolha("&nbsp;", "med.pts.".concat(i, ".sx"), [["e", "à esquerda"], ["d", "à direita"]]), '</div><div class="par">').concat(campo("Da horizontal", "med.pts.".concat(i, ".y"))).concat(escolha("&nbsp;", "med.pts.".concat(i, ".sy"), [["b", "abaixo"], ["c", "acima"]]), "</div></div>")).join(""), '</div>\n  <div><button data-a="ponto">Adicionar ponto</button></div>\n  <div class="sec g2 duas"><div class="pil"><h2>Fundo</h2><p class="leve pq">Gire o laser até a linha correr paralela à parede e meça da linha até o fundo em 9 pontos. Mostra barriga e desaprumo.</p><div class="g3">').concat(lin("fundo", "Fundo, ponto"), '</div></div>\n  <div class="pil"><h2>Esquadro dos cantos</h2><p class="leve pq">Marque 600 mm na parede do fundo e 800 mm na lateral. Se a diagonal der 1.000 mm, o canto tem 90°.</p>\n  ').concat([["pe", "qe", "Canto esquerdo"], ["pd", "qd", "Canto direito"]].filter((c) => m[c[0]]).map(([, k, r]) => '<div><h3 style="margin-bottom:6px">'.concat(r, '</h3><div class="g3">').concat(campo("Fundo", "med.".concat(k, ".a"))).concat(campo("Lateral", "med.".concat(k, ".b"))).concat(campo("Diagonal", "med.".concat(k, ".d")), "</div></div>")).join(""), '</div></div>\n  <label class="c sec">Observações (box, abertura da porta, rodapé)<textarea id="f-obs" rows="3" data-b="med.obs" data-t="s">').concat(esc(m.obs), '</textarea></label><div id="fim"></div></div>');
     mostraFotos2($("tela"));
     saiMedir2();
   }, saiMedir2 = function() {
-    const m = P.med, v = M.vao(m, P.mov.P), f = M.faltas(m), lado = (a, rot) => {
+    const m = medW(), v = M.vao(m, P.amb === "banheiro" && P.movs[0] ? P.movs[0].P : 580), f = M.faltasProj(P), lado = (a, rot) => {
       const l = a.filter(num);
       if (l.length < 2 || M.faixa(a) === 0) return "";
       const i = a.indexOf(Math.min(...l));
@@ -153,7 +199,7 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
     $("fim").innerHTML = pronta(P) ? '<div class="lin"><strong style="color:var(--ok)">Medição concluída</strong><button class="pri" data-aba="montar">Montar o móvel</button></div>' : "".concat(f.length ? '<div class="alertas"><strong>Falta para concluir</strong>'.concat(f.map((x) => "<span>".concat(x, "</span>")).join(""), "</div>") : "", '<p style="margin-top:12px"><button class="pri" data-a="concluir">Concluir medição</button></p>');
     diagrama2(v);
   }, diagrama2 = function(v) {
-    const s = $("dia"), W = s.clientWidth, H = s.clientHeight, m = P.med;
+    const s = $("dia"), W = s.clientWidth, H = s.clientHeight, m = medW();
     if (!W || !H) return;
     s.setAttribute("viewBox", "0 0 ".concat(W, " ").concat(H));
     const des = (a) => {
@@ -170,20 +216,22 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
       return '<circle cx="'.concat(x, '" cy="').concat(y, '" r="6" fill="var(--ink)" stroke="none"/><text x="').concat(x, '" y="').concat(y + (q.t === "esgoto" ? 22 : -11), '" text-anchor="middle" font-size="14" fill="var(--ink)" stroke="none">').concat(M.PONTOS[q.t] || "", "</text>");
     }).join(""), '\n  <path d="M0 ').concat(cy, "H").concat(W, "M").concat(cx, " 0V").concat(H, '" stroke="var(--laser)" stroke-width="2"/>').concat(M.faixa(m.piso) + M.faixa(m.teto) + M.faixa(m.esq) + M.faixa(m.dir) ? '<text x="'.concat(g + 10, '" y="').concat(g + 22, '" font-size="13" fill="var(--leve)" stroke="none">Distorções ampliadas</text>') : "");
   }, recalc2 = function() {
-    R = M.calc(P, mats());
+    R = M.montagem(P, mats());
     return R;
   }, ultimaMont2 = function() {
     if (cena) {
+      cena.selecionar(iM);
       cena.montar(R, P, mats());
-      cena.realcar(apr ? null : sel.join("-"));
+      cena.realcar(apr ? null : chave());
     }
   }, telaMontar2 = function() {
     if (!cena && window.THREE && THREE.OrbitControls) try {
       cena = criarCena($("cena"), (s) => {
         if (apr) return;
-        sel = s.slice();
+        iM = s[0];
+        sel = [s[1], s[2]];
         painel2();
-        cena.realcar(sel.join("-"));
+        ultimaSel();
       });
     } catch (e) {
       cena = null;
@@ -200,21 +248,42 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
     const a = $("apresenta");
     a.hidden = !apr;
     document.body.classList.toggle("apr", apr);
-    if (apr) a.innerHTML = '<div class="lin sep"><div class="cores">'.concat(mats().map((m) => '<button data-cor="'.concat(esc(m.id), '" aria-pressed="').concat(P.mov.corF === m.id, '" title="').concat(esc(m.n), '" aria-label="').concat(esc(m.n), '" style="background:').concat(corSeg(m.cor)).concat(m.veio ? ";background-image:repeating-linear-gradient(8deg,#0002 0 1px,#0000 1px 5px)" : "", '"></button>')).join(""), "</div>").concat(downs ? '<button data-3="foto">Salvar imagem</button>' : "", '</div><p class="pq" style="margin-top:8px">').concat(esc(matDe(P.mov.corF).n), ". Cor aproximada: confirme com a amostra do MDF.</p>");
+    if (apr) a.innerHTML = '<div class="lin sep"><div class="cores">'.concat(mats().map((m) => '<button data-cor="'.concat(esc(m.id), '" aria-pressed="').concat(corPrinc() === m.id, '" title="').concat(esc(m.n), '" aria-label="').concat(esc(m.n), '" style="background:').concat(corSeg(m.cor)).concat(m.veio ? ";background-image:repeating-linear-gradient(8deg,#0002 0 1px,#0000 1px 5px)" : "", '"></button>')).join(""), "</div>").concat(downs ? '<button data-3="foto">Salvar imagem</button>' : "", '</div><p class="pq" style="margin-top:8px">').concat(esc(matDe(corPrinc()).n), ". Cor aproximada: confirme com a amostra do MDF.</p>");
+  }, telaGerar2 = function() {
+    const g = P.amb === "guarda", ws = M.paredes(P), tem = P.movs.length;
+    $("tela").innerHTML = '<div class="pil" style="max-width:640px"><h1>'.concat(tem ? "Refazer a montagem" : g ? "Montar o guarda-roupa" : "Montar a cozinha", "</h1><p>O app divide as paredes em módulos a partir da medição. Depois você muda, troca e acrescenta cada móvel.</p>").concat(tem ? '<div class="alertas"><span>Os móveis atuais deste projeto serão trocados. Se mudar de ideia, use o botão de desfazer.</span></div>' : "", "\n  ").concat(ws.map((w) => {
+      const l = M.limites(__spreadProps(__spreadValues({}, P), { movs: [] }), w).v.largura;
+      return '<label class="c">Quanto usar'.concat(ws.length > 1 ? " da parede " + M.PAREDE[w].toLowerCase() : " da parede", ' (mm)<input id="gc-').concat(w, '" data-b="ger.comp.').concat(w, '" data-t="n" inputmode="decimal" autocomplete="off" value="').concat(mostra(P.ger.comp[w]), '" placeholder="').concat(l === null ? "Lado livre: informe o comprimento" : "Parede inteira: " + mm(Math.floor(l)), '"></label>');
+    }).join(""), "\n  ").concat(g ? seg("Portas", "ger.portas", [["abrir", "De abrir"], ["correr", "De correr"]]) : "".concat(seg("Fogão", "ger.fogao", [["cook", "Cooktop no tampo"], ["piso", "Fogão de piso"]]), "<div>").concat(tick("Espaço para geladeira", "ger.geladeira")).concat(tick("Torre com forno e micro-ondas", "ger.torre")).concat(tick("Armários suspensos (aéreos)", "ger.aereo")).concat(tick("Lava-louças ao lado da pia", "ger.lava"), "</div>"), "\n  ").concat(cores("Cor das portas", "ger.corF", mats()), '<div id="ger-e"></div><div class="lin"><button class="pri" data-a="gerar">').concat(tem ? "Trocar pelos novos" : "Montar", "</button>").concat(tem ? '<button data-aba="montar">Cancelar</button>' : "", "</div></div>");
+  }, seletor2 = function() {
+    if (P.amb === "banheiro" && P.movs.length === 1) return '<div><button data-a="unmais">Adicionar outro móvel</button></div>';
+    const ws = R.ws, fila = (l, n) => l.length ? '<div class="fila" aria-label="'.concat(n, '">').concat(l.sort((a, b) => a.x - b.x).map((u) => '<button data-un="'.concat(u.i, '" aria-pressed="').concat(u.i === iM, '">').concat(esc(u.nome), "<small>").concat(mm(u.L), "</small></button>")).join(""), "</div>") : "";
+    return '<div class="mods">'.concat(ws.map((w) => "".concat(ws.length > 1 ? '<div class="pq leve">Parede '.concat(M.PAREDE[w].toLowerCase(), "</div>") : "").concat(fila(R.us.filter((u) => u.par === w && u.alto), "Aéreos")).concat(fila(R.us.filter((u) => u.par === w && !u.alto), "No piso"))).join(""), '</div>\n  <div class="lin"><button data-a="unmais">Adicionar</button><button data-a="undup">Duplicar</button><button data-a="unesq" aria-label="Mover para a esquerda">←</button><button data-a="undir" aria-label="Mover para a direita">→</button><button class="perigo" data-a="untira" ').concat(P.movs.length > 1 ? "" : "disabled", ">Remover</button></div>");
   }, painel2 = function() {
-    const m = P.mov, r = R;
+    const m = mv(), u = R.us[iM], r = u.r, ws = R.ws, varios = P.movs.length > 1, sc = $("painel").scrollTop, ab = [...$("painel").querySelectorAll("details")].filter((d) => d.open).map((d) => d.id), dt = (id, t, c) => '<details id="'.concat(id, '" ').concat(ab.includes(id) ? "open" : "", "><summary>").concat(t, "</summary><div>").concat(c, "</div></details>");
+    const onde = "".concat(ws.length > 1 ? escolha("Parede", "mov.par", ws.map((w) => [w, M.PAREDE[w]])) : "").concat(campo("Espaço antes deste móvel", "mov.antes")), refz = P.amb === "banheiro" ? "" : '<p><button class="txt" data-a="refazer">Refazer a montagem inteira</button></p>';
+    if (m.kind === "vao") {
+      $("painel").innerHTML = '<div class="pil"><div id="alertas"></div>'.concat(seletor2(), "<h2>").concat(esc(u.nome), "</h2>").concat(escolha("Para", "mov.vao", Object.entries(M.VAOS).map(([k, v]) => [k, v[0]])), '<div class="g2">').concat(campo("Largura do espaço", "mov.L")).concat(campo("Profundidade", "mov.P"), '</div><p class="pq leve">Confira a largura no manual do aparelho, com a folga de ventilação.</p>').concat(onde).concat(refz, "</div>");
+      $("painel").scrollTop = sc;
+      alertas2();
+      barra2();
+      return;
+    }
     if (!m.cols[sel[0]]) sel = [0, 0];
     if (!m.cols[sel[0]].itens[sel[1]]) sel[1] = 0;
-    const [i, j] = sel, it = m.cols[i].itens[j], pi = "mov.cols.".concat(i, ".itens.").concat(j), px = it.pux || m.pux.t;
-    const sc = $("painel").scrollTop, ab = [...$("painel").querySelectorAll("details")].filter((d) => d.open).map((d) => d.id), dt = (id, t, c) => '<details id="'.concat(id, '" ').concat(ab.includes(id) ? "open" : "", "><summary>").concat(t, "</summary><div>").concat(c, "</div></details>");
-    const vl = r.vao.largura;
-    $("painel").innerHTML = '<div class="pil"><div id="alertas"></div>\n  <div class="g3">'.concat(campo("Largura", "mov.L")).concat(campo("Altura", "mov.A")).concat(campo("Profund.", "mov.P"), '</div>\n  <p class="pq leve">').concat(vl !== null ? "Vão útil: ".concat(mm(Math.floor(vl)), " mm. ") : "", "Largura e altura são totais").concat(r.ext ? ", com os painéis externos e" : "", " sem o tampo.").concat(vl !== null ? ' <button class="txt" data-a="encher" style="min-height:0;padding:0">Preencher de parede a parede</button>' : "", '</p>\n  <h3>Divisão do móvel</h3>\n  <div class="elev">').concat(r.cols.map((c, a) => '<div style="flex:'.concat(c.w, ' 1 0">').concat(c.c.itens.map((q, b) => '<button data-item="'.concat(a, "-").concat(b, '" aria-pressed="').concat(a === i && b === j, '" style="flex:').concat(num(q.h) ? q.h : 150, ' 1 0">').concat(CURTO[q.t], "</button>")).join(""), "</div>")).join(""), '</div>\n  <div class="lin"><button data-a="colmais">Novo módulo ao lado</button><button data-a="itmais">Dividir na altura</button></div>\n  <h3>Item selecionado: módulo ').concat(i + 1, ", ").concat(CURTO[it.t].toLowerCase(), " ").concat(m.cols[i].itens.length > 1 ? "".concat(j + 1, " de cima") : "", "</h3>\n  ").concat(escolha("Tipo", pi + ".t", Object.entries(ITENS)), '\n  <div class="g2">').concat(campo("Largura do módulo", "mov.cols.".concat(i, ".w"), { ph: "Auto: " + Math.round(r.cols[i].w) })).concat(campo("Altura do item", pi + ".h", { ph: "Automática" }), "</div>\n  ").concat(/porta|nicho/.test(it.t) ? seg("Prateleiras", pi + ".prat", [[0, "0"], [1, "1"], [2, "2"], [3, "3"]]) : "", "\n  ").concat(/porta|gaveta/.test(it.t) ? escolha("Puxador deste item", pi + ".pux", [[null, "Padrão (".concat(M.PUX[m.pux.t], ")")], ...Object.entries(M.PUX)]) : "", "\n  ").concat(it.t === "gaveta" ? '<div class="g2">'.concat(escolha("Corrediça", pi + ".cor", [[null, "Padrão do móvel"], ["rol", "Roldana"], ["tel", "Telescópica"], ["ocu", "Oculta"]])).concat(escolha("Recorte em U do sifão", pi + ".u", [[null, "Automático"], ["s", "Sim"], ["n", "Não"]]), "</div>") : "", "\n  ").concat(/porta|gaveta/.test(it.t) ? escolha("Amortecedor", pi + ".am", [[null, "Padrão do móvel"], ["s", "Com amortecedor"], ["n", "Sem amortecedor"]]) : "", '\n  <div class="lin"><button data-a="itsobe" ').concat(j ? "" : "disabled", '>Mover para cima</button><button class="perigo" data-a="ittira" ').concat(m.cols.length + m.cols[i].itens.length > 2 ? "" : "disabled", ">Remover item</button></div>\n  <div>").concat(dt("d-mod", "Modelos prontos", '<div class="lin">'.concat(Object.keys(MODELOS).map((k) => '<button data-modelo="'.concat(k, '">').concat(k, "</button>")).join(""), "</div>")), "\n  ").concat(dt("d-cor", "Cores e acabamento", seg("Sistema de montagem", "mov.sis", [["ext", "Caixa interna + painéis"], ["uma", "Caixa sem painéis"]]) + cores(r.ext ? "Portas, frentes e painéis externos" : "Frentes", "mov.corF", mats()) + (r.ext ? cores("Interior: caixa, prateleiras e gavetas", "mov.corI", mats()) + '<div><div class="pq leve">Painéis externos de '.concat(m.ef, " mm</div>").concat(tick("Lateral esquerda", "mov.painE")).concat(tick("Lateral direita", "mov.painD")).concat(tick("Parte de baixo", "mov.painB"), "</div>") : cores("Caixa", "mov.corC", mats())) + (matDe(m.corF).veio ? seg("Sentido do veio nas frentes", "mov.veioF", [["h", "Horizontal"], ["v", "Vertical"]]) : "") + cores("Fundo de 6 mm", "mov.corB", mats()) + '<div><button data-a="novacor">Cadastrar outra cor</button></div><p class="pq leve">Cada cor e espessura diferente pede pelo menos uma chapa.</p>'), "\n  ").concat(dt("d-pux", "Puxadores, folga e bandeira", seg("Padrão do móvel", "mov.pux.t", Object.entries(M.PUX)) + (m.pux.t === "sob" || px === "sob" ? escolha("Distância entre furos", "mov.pux.mod", [96, 128, 160, 192, 256, 320].map((v) => [v, v + " mm"])) + seg("Posição nas gavetas", "mov.pux.pos", [["topo", "Perto do topo"], ["centro", "No centro"]]) : "") + (m.pux.t === "c45" || px === "c45" ? campo("Vão para os dedos, até o tampo", "mov.pux.vao") : "") + (m.pux.t === "perf" || px === "perf" ? campo("Desconto na altura da frente (veja o catálogo)", "mov.pux.desc") : "") + (m.pux.t !== "c45" ? campo("Folga entre a porta e o tampo", "mov.ft") : "") + tick("Bandeira atrás das portas", "mov.band") + '<p class="pq leve">Régua na cor das frentes, atrás do topo da porta. Fecha o vão e serve de batente. Nas gavetas, entra quando o vão deixaria ver o interior.</p>' + seg("Cor do metal", "mov.pux.cor", [["preto", "Preto"], ["inox", "Inox"], ["dourado", "Dourado"]])), "\n  ").concat(dt("d-fer", "Dobradiças e corrediças", seg("Corrediça padrão", "mov.cor", [["rol", "Roldana"], ["tel", "Telescópica"], ["ocu", "Oculta"]]) + seg("Amortecedor", "mov.am", [[1, "Com"], [0, "Sem"]]) + seg("Portas e frentes", "mov.frente", [["sobre", "Por fora da caixa"], ["emb", "Embutidas"]]) + '<p class="pq leve">A dobradiça é escolhida pela posição: reta na lateral, curva na divisória e supercurva na frente embutida. Neste móvel: '.concat(esc(r.hw.filter((h) => /^(dob|cor)/.test(h.k)).map((h) => "".concat(h.q, " ").concat(h.n.replace(/^./, (c) => c.toLowerCase()))).join("; ") || "nenhuma"), ".</p>")), "\n  ").concat(dt("d-cub", "Cuba e tampo", escolha("Tipo de cuba", "mov.cuba.t", [["apoio", "De apoio"], ["embutida", "Embutida"], ["semi", "Semiencaixe"], ["esculpida", "Esculpida no tampo"], ["nenhuma", "Sem cuba"]]) + escolha("Posição da cuba", "mov.cuba.col", [[-1, "Centro do móvel"], ...m.cols.map((_, a) => [a, "Centro do módulo ".concat(a + 1)])]) + '<div class="g3">'.concat(campo("Largura", "mov.cuba.l")).concat(campo("Profund.", "mov.cuba.p")).concat(campo("Altura", "mov.cuba.h"), "</div>") + cores("Tampo", "mov.tampo.cor", M.TAMPOS) + '<div class="g3">'.concat(campo("Espessura", "mov.tampo.e")).concat(campo("Sobra frente", "mov.tampo.bf")).concat(campo("Sobra lados", "mov.tampo.bal"), "</div>") + campo("Largura do recorte em U", "mov.uw")), "\n  ").concat(dt("d-ins", "Instalação", seg("Montagem", "mov.mont", [["susp", "Suspenso"], ["pes", "Com pés"]]) + (m.mont === "susp" ? campo("Altura final do tampo, a partir do ponto mais alto do piso", "mov.topo") : campo("Altura dos pés", "mov.pe")) + seg("Posição no vão", "mov.pos", [["esq", "Esquerda"], ["centro", "Centro"], ["dir", "Direita"]]) + (m.pos !== "centro" ? campo("Distância da parede", "mov.dist") : "") + "<div>".concat(r.folE !== null ? tick("Fechamento na esquerda", "mov.fechE") : "").concat(r.folD !== null ? tick("Fechamento na direita", "mov.fechD") : "", '</div><p class="pq leve">Folga até a parede: ').concat(r.folE === null ? "livre" : md(r.folE) + " mm", " à esquerda e ").concat(r.folD === null ? "livre" : md(r.folD) + " mm", " à direita.</p>")), "\n  ").concat(dt("d-esp", "Espessuras e folgas", '<div class="g3">'.concat(escolha("Caixa", "mov.ec", [[15, "15 mm"], [18, "18 mm"]])).concat(escolha("Frentes", "mov.ef", [[15, "15 mm"], [18, "18 mm"], [25, "25 mm"]])).concat(campo("Entre frentes", "mov.folga"), "</div>")), "</div></div>");
+    const [i, j] = sel, it = m.cols[i].itens[j], pi = "mov.cols.".concat(i, ".itens.").concat(j), px = it.pux || m.pux.t, gd = m.kind === "guarda", gab = m.kind === "gab", porta = /porta|basc/.test(it.t), vl = r.vao.largura, usaPux = (t) => m.pux.t === t || px === t, mds = modelosDe(m.kind);
+    $("painel").innerHTML = '<div class="pil"><div id="alertas"></div>'.concat(seletor2()).concat(varios ? "<h2>".concat(esc(u.nome), "</h2>") : "", '\n  <div class="g3">').concat(campo("Largura", "mov.L")).concat(campo("Altura", "mov.A")).concat(campo("Profund.", "mov.P"), '</div>\n  <p class="pq leve">').concat(gab && vl !== null ? "Vão útil: ".concat(mm(Math.floor(vl)), " mm. ") : "", "Largura e altura são totais").concat(r.ext ? ", com os painéis externos" : "").concat(gab || m.kind === "base" ? "".concat(r.ext ? " e" : ",", " sem o tampo").concat(gab ? "" : " e sem os pés") : m.kind === "aereo" ? "" : ", sem os pés", ".").concat(gab && vl !== null && !varios ? ' <button class="txt" data-a="encher" style="min-height:0;padding:0">Preencher de parede a parede</button>' : "", "</p>\n  ").concat(gd ? seg("Portas", "mov.portas", [["abrir", "De abrir"], ["correr", "De correr"]]) + (m.portas === "correr" ? seg("Folhas", "mov.folhas", [[2, "2"], [3, "3"], [4, "4"]]) : "") : "", "\n  ").concat(m.kind === "base" ? "<div>".concat(seg("Pia neste balcão", "mov.cuba.t", [["nenhuma", "Não"], ["embutida", "Cuba embutida"]])).concat(tick("Cooktop em cima deste balcão", "mov.cook"), "</div>") : "", "\n  <h3>").concat(gd ? "Divisão interna" : "Divisão do móvel", '</h3>\n  <div class="elev" ').concat(m.A > 1200 ? 'style="height:260px"' : "", ">").concat(r.cols.map((c, a) => '<div style="flex:'.concat(c.w, ' 1 0">').concat(c.c.itens.map((q, b) => '<button data-item="'.concat(a, "-").concat(b, '" aria-pressed="').concat(a === i && b === j, '" style="flex:').concat(num(q.h) ? q.h : Math.max(150, m.A / 5), ' 1 0">').concat(CURTO[q.t], "</button>")).join(""), "</div>")).join(""), '</div>\n  <div class="lin"><button data-a="colmais">').concat(gd ? "Nova coluna ao lado" : "Novo módulo ao lado", '</button><button data-a="itmais">Dividir na altura</button></div>\n  <h3>Item selecionado: ').concat(gd ? "coluna" : "módulo", " ").concat(i + 1, ", ").concat(CURTO[it.t].toLowerCase(), " ").concat(m.cols[i].itens.length > 1 ? "".concat(j + 1, " de cima") : "", "</h3>\n  ").concat(gd && m.portas !== "correr" ? escolha("Porta desta coluna", "mov.cols.".concat(i, ".porta"), [["porta2", "Duas portas"], ["portaE", "Uma, abre à esquerda"], ["portaD", "Uma, abre à direita"], ["nenhuma", "Sem porta"]]) : "", "\n  ").concat(escolha("Tipo", pi + ".t", Object.entries(itensDe(m))), '\n  <div class="g2">').concat(campo(gd ? "Largura da coluna" : "Largura do módulo", "mov.cols.".concat(i, ".w"), { ph: "Auto: " + Math.round(r.cols[i].w) })).concat(campo("Altura do item", pi + ".h", { ph: "Automática" }), "</div>\n  ").concat(/porta|nicho|aberto/.test(it.t) ? seg("Prateleiras", pi + ".prat", (it.t === "aberto" ? [0, 1, 2, 3, 4, 5, 6] : [0, 1, 2, 3]).map((n) => [n, String(n)])) : "").concat(it.t === "gavi" ? seg("Quantas gavetas", pi + ".q", [1, 2, 3, 4, 5].map((n) => [n, String(n)])) : "", "\n  ").concat(porta || it.t === "gaveta" ? escolha("Puxador deste item", pi + ".pux", [[null, "Padrão (".concat(M.PUX[m.pux.t], ")")], ...Object.entries(M.PUX)]) : "", "\n  ").concat(/gaveta|gavi/.test(it.t) ? '<div class="g2">'.concat(escolha("Corrediça", pi + ".cor", [[null, "Padrão do móvel"], ["rol", "Roldana"], ["tel", "Telescópica"], ["ocu", "Oculta"]])).concat(it.t === "gaveta" ? escolha("Recorte em U do sifão", pi + ".u", [[null, "Automático"], ["s", "Sim"], ["n", "Não"]]) : "", "</div>") : "", "\n  ").concat(porta || /gaveta|gavi/.test(it.t) ? escolha("Amortecedor", pi + ".am", [[null, "Padrão do móvel"], ["s", "Com amortecedor"], ["n", "Sem amortecedor"]]) : "", '\n  <div class="lin"><button data-a="itsobe" ').concat(j ? "" : "disabled", '>Mover para cima</button><button class="perigo" data-a="ittira" ').concat(m.cols.length + m.cols[i].itens.length > 2 ? "" : "disabled", ">Remover item</button></div>\n  <div>").concat(dt("d-mod", "Modelos prontos", '<div class="lin">'.concat(Object.keys(mds).map((k) => '<button data-modelo="'.concat(k, '">').concat(k, "</button>")).join(""), "</div>")), "\n  ").concat(varios ? '<div style="padding:14px 0;border-top:1px solid var(--fio)">'.concat(seg("Cores, puxadores e ferragens abaixo valem para", "_alvo", [["todos", "Todos"], ["tipo", "Iguais a este"], ["este", "Só este"]]).replace(/data-set="_alvo"/g, 'data-alvo="1"'), "</div>") : "", "\n  ").concat(dt("d-cor", "Cores e acabamento", seg("Sistema de montagem", "mov.sis", [["ext", "Caixa interna + painéis"], ["uma", "Caixa sem painéis"]]) + cores(r.ext ? "Portas, frentes e painéis externos" : "Frentes", "mov.corF", mats()) + (r.ext ? cores("Interior: caixa, prateleiras e gavetas", "mov.corI", mats()) + '<div><div class="pq leve">Painéis externos de '.concat(m.ef, " mm</div>").concat(gab ? tick("Lateral esquerda", "mov.painE") + tick("Lateral direita", "mov.painD") : '<div class="g2">'.concat(escolha("Lateral esquerda", "mov.painE", TRI)).concat(escolha("Lateral direita", "mov.painD", TRI), '</div><p class="pq leve">No automático, o painel entra só no lado que fica à vista.</p>')).concat(gab || m.kind === "aereo" ? tick("Parte de baixo", "mov.painB") : "", "</div>") : cores("Caixa", "mov.corC", mats())) + (matDe(m.corF).veio ? seg("Sentido do veio nas frentes", "mov.veioF", [["h", "Horizontal"], ["v", "Vertical"]]) : "") + cores("Fundo de 6 mm", "mov.corB", mats()) + '<div><button data-a="novacor">Cadastrar outra cor</button></div><p class="pq leve">Cada cor e espessura diferente pede pelo menos uma chapa. Peças com mais de 1.815 mm de altura saem sempre com o veio na vertical, por causa do tamanho da chapa.</p>'), "\n  ").concat(dt("d-pux", "Puxadores, folga e bandeira", seg("Padrão do móvel", "mov.pux.t", Object.entries(M.PUX)) + (usaPux("sob") ? escolha("Distância entre furos", "mov.pux.mod", [96, 128, 160, 192, 256, 320].map((v) => [v, v + " mm"])) + seg("Posição nas gavetas", "mov.pux.pos", [["topo", "Perto do topo"], ["centro", "No centro"]]) : "") + (usaPux("c45") ? campo(m.kind === "aereo" ? "Quanto a porta desce abaixo da caixa" : "Vão para os dedos, até o tampo", "mov.pux.vao") + (gd || m.kind === "torre" ? '<p class="pq leve">Porta alta não tem corte 45°: o app usa fecho-toque nela.</p>' : "") : "") + (usaPux("perf") ? campo("Desconto do perfil na frente (veja o catálogo)", "mov.pux.desc") : "") + (gab || m.kind === "base" ? (m.pux.t !== "c45" ? campo("Folga entre a porta e o tampo", "mov.ft") : "") + tick("Bandeira atrás das portas", "mov.band") + '<p class="pq leve">Régua na cor das frentes, atrás do topo da porta. Fecha o vão e serve de batente. Nas gavetas, entra quando o vão deixaria ver o interior.</p>' : "") + seg("Cor do metal", "mov.pux.cor", [["preto", "Preto"], ["inox", "Inox"], ["dourado", "Dourado"]])), "\n  ").concat(dt("d-fer", "Dobradiças e corrediças", seg("Corrediça padrão", "mov.cor", [["rol", "Roldana"], ["tel", "Telescópica"], ["ocu", "Oculta"]]) + seg("Amortecedor", "mov.am", [[1, "Com"], [0, "Sem"]]) + seg("Portas e frentes", "mov.frente", [["sobre", "Por fora da caixa"], ["emb", "Embutidas"]]) + '<p class="pq leve">A dobradiça é escolhida pela posição: reta na lateral, curva na divisória e supercurva na frente embutida. Neste móvel: '.concat(esc(r.hw.filter((h) => /^(dob|cor|pistao|trilho)/.test(h.k)).map((h) => "".concat(md(h.q), " ").concat(h.n.replace(/^./, (c) => c.toLowerCase()))).join("; ") || "nenhuma"), ".</p>")), "\n  ").concat(gab || m.kind === "base" ? dt("d-cub", "Cuba e tampo", (gab ? escolha("Tipo de cuba", "mov.cuba.t", [["apoio", "De apoio"], ["embutida", "Embutida"], ["semi", "Semiencaixe"], ["esculpida", "Esculpida no tampo"], ["nenhuma", "Sem cuba"]]) : "") + (m.cuba.t !== "nenhuma" ? escolha("Posição da cuba", "mov.cuba.col", [[-1, "Centro do móvel"], ...m.cols.map((_, a) => [a, "Centro do módulo ".concat(a + 1)])]) + '<div class="g3">'.concat(campo("Largura", "mov.cuba.l")).concat(campo("Profund.", "mov.cuba.p")).concat(campo("Altura", "mov.cuba.h"), "</div>") : "") + cores("Tampo", "mov.tampo.cor", M.TAMPOS) + '<div class="g3">'.concat(campo("Espessura", "mov.tampo.e")).concat(campo("Sobra frente", "mov.tampo.bf")).concat(campo("Sobra lados", "mov.tampo.bal"), "</div>") + campo("Largura do recorte em U", "mov.uw")) : "", "\n  ").concat(dt("d-ins", "Posição e instalação", (gab ? seg("Montagem", "mov.mont", [["susp", "Suspenso"], ["pes", "Com pés"]]) + (m.mont === "susp" ? campo("Altura final do tampo, a partir do ponto mais alto do piso", "mov.topo") : campo("Altura dos pés", "mov.pe")) + (varios ? onde : seg("Posição no vão", "mov.pos", [["esq", "Esquerda"], ["centro", "Centro"], ["dir", "Direita"]]) + (m.pos !== "centro" ? campo("Distância da parede", "mov.dist") : "")) : (m.kind === "aereo" ? campo("Altura do piso até a base do armário", "mov.y") : campo("Altura dos pés e do rodapé", "mov.pe")) + onde) + "<div>".concat(r.folE !== null ? tick("Fechamento na esquerda", "mov.fechE") : "").concat(r.folD !== null ? tick("Fechamento na direita", "mov.fechD") : "", '</div><p class="pq leve">Distância até a parede: ').concat(r.folE === null ? "livre" : md(r.folE) + " mm", " à esquerda e ").concat(r.folD === null ? "livre" : md(r.folD) + " mm", " à direita.</p>") + (ws.length > 1 ? campo("Folga no canto entre as paredes", "canto") : "")), "\n  ").concat(dt("d-esp", "Espessuras e folgas", '<div class="g3">'.concat(escolha("Caixa", "mov.ec", [[15, "15 mm"], [18, "18 mm"]])).concat(escolha("Frentes", "mov.ef", [[15, "15 mm"], [18, "18 mm"], [25, "25 mm"]])).concat(campo("Entre frentes", "mov.folga"), "</div>")), "</div>").concat(refz, "</div>");
+    $("painel").querySelectorAll("[data-alvo]").forEach((b) => b.setAttribute("aria-pressed", JSON.parse(b.dataset.v) === alvo));
+    const f = $("painel").querySelector(".fila [aria-pressed=true]");
+    if (f) f.parentNode.scrollLeft = f.offsetLeft - 60;
     $("painel").scrollTop = sc;
     alertas2();
     barra2();
   }, alertas2 = function() {
     const a = $("alertas");
-    if (a) a.innerHTML = R.avisos.length ? '<div class="alertas">'.concat(R.avisos.map((x) => x.sel ? '<button data-item="'.concat(x.sel.join("-"), '">').concat(esc(x.t), "</button>") : "<span>".concat(esc(x.t), "</span>")).join(""), "</div>") : "";
+    if (!a) return;
+    const l = R.avisos.map((x) => x.sel || P.movs.length > 1 ? '<button data-un="'.concat(x.u, '" data-item="').concat((x.sel || [0, 0]).join("-"), '">').concat(esc(x.t), "</button>") : "<span>".concat(esc(x.t), "</span>")), d = R.dicas.filter((x) => x.u === iM);
+    a.innerHTML = (l.length ? '<div class="alertas">'.concat(l.slice(0, 5).join("")).concat(l.length > 5 ? "<span>E mais ".concat(l.length - 5, ".</span>") : "", "</div>") : "") + (d.length ? '<p class="pq leve" style="margin-top:8px">'.concat(d.map((x) => esc(x.t)).join(" "), "</p>") : "");
   }, svgChapa2 = function(ch, g) {
     const C = M.CHAPA, t = C.refilo;
     return '<svg viewBox="0 0 '.concat(C.c, " ").concat(C.l, '" role="img" aria-label="Chapa com ').concat(ch.pos.length, ' peças"><rect width="').concat(C.c, '" height="').concat(C.l, '" fill="var(--fio,#ccc)" stroke="none"/>').concat(ch.pos.map((q) => {
@@ -226,10 +295,10 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
     $("tela").innerHTML = '<div class="pil"><div class="lin sep"><h1>Peças e corte</h1><div class="lin">'.concat(downs ? '<button class="pri" data-a="csv">Lista para a central</button><button data-a="rel">Relatório para imprimir</button>' : "", '<button data-a="copiar">Copiar lista</button></div></div>\n  ').concat(r.avisos.length ? '<div class="alertas"><span>'.concat(r.avisos.length === 1 ? "Há 1 alerta" : "Há ".concat(r.avisos.length, " alertas"), ' na montagem. Resolva antes de enviar para corte.</span><button data-aba="montar">Ver alertas</button></div>') : "").concat(fora.length ? '<div class="alertas">'.concat(fora.map((q) => "<span>".concat(esc(q.n), " (").concat(md(q.c), " × ").concat(md(q.l), ") não cabe na chapa.</span>")).join(""), "</div>") : "", '\n  <p class="leve">O comprimento segue o veio. Medidas finais, com a fita incluída: confirme com a central se ela desconta a fita no corte. Toque no desenho da fita para mudar os lados.</p>').concat(tabPecas(r, true), '\n  <h2>Plano de corte</h2><p class="leve">Chapa de ').concat(mm(M.CHAPA.c), " × ").concat(mm(M.CHAPA.l), " mm, com ").concat(M.CHAPA.refilo, " mm de refilo em volta e ").concat(M.CHAPA.serra, " mm de serra. Os números são os da lista.</p>\n  ").concat(pl.map((g) => '<div class="pil"><h3>MDF '.concat(esc(g.mat.n), " ").concat(g.e, ' mm <span class="leve" style="font-weight:500">').concat(planoTxt(g), "</span></h3>").concat(g.chapas.map((c) => '<div class="chapa">'.concat(svgChapa2(c, g), "</div>")).join(""), "</div>")).join(""), '\n  <h2>Furação e recortes</h2><p class="leve">Posições de referência para dobradiça de 35 mm. Confirme com o catálogo da marca.</p><table>').concat(juntaFuros(r).map((f) => "<tr><td>".concat(esc(f.n), '<div class="pq leve">').concat(esc(f.t), '</div></td><td class="n">').concat(f.v > 1 ? f.v + " vezes" : "", "</td></tr>")).join(""), "</table></div>");
   }, csv2 = function() {
     const q = (v) => /[;"\n]/.test(v) ? '"' + String(v).replace(/"/g, '""') + '"' : v, n = (v) => String(v).replace(".", ",");
-    return [["Nº", "Peça", "Material", "Espessura", "Comprimento (veio)", "Largura", "Quantidade", "Fita comprimento", "Fita largura", "Cor da fita", "Observação"], ...R.pecas.map((p) => [p.num, p.n, "MDF " + matDe(p.mat).n, p.e, n(p.c), n(p.l), p.q, p.fita[0] + p.fita[1], p.fita[2] + p.fita[3], p.fita.some(Boolean) ? matDe(p.fm).n : "", p.nota || ""])];
+    return [["Nº", "Peça", "Material", "Espessura", "Comprimento (veio)", "Largura", "Quantidade", "Fita comprimento", "Fita largura", "Cor da fita", "Móvel", "Observação"], ...R.pecas.map((p) => [p.num, p.n, "MDF " + matDe(p.mat).n, p.e, n(p.c), n(p.l), p.q, p.fita[0] + p.fita[1], p.fita[2] + p.fita[3], p.fita.some(Boolean) ? matDe(p.fm).n : "", (p.onde || []).join(", "), p.nota || ""])];
   }, relatorio2 = function() {
-    const pl = M.plano(R.pecas, mats()), m = P.mov;
-    return '<!DOCTYPE html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>'.concat(esc(P.nome), "</title><style>body{font:14px/1.4 Arial,sans-serif;margin:24px;color:#111}table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid #bbb;padding:5px 8px 5px 0;text-align:left;vertical-align:top}.n{text-align:right;white-space:nowrap}.leve{color:#555}.pq{font-size:12px}svg{width:100%;height:auto;margin:6px 0 14px}h2{margin-top:26px}.f{break-inside:avoid}</style><h1>").concat(esc(P.nome), "</h1><p>").concat(esc(P.cliente || ""), " Gabinete de ").concat(mm(m.L), " × ").concat(mm(m.A), " × ").concat(mm(m.P), " mm. Emitido em ").concat((/* @__PURE__ */ new Date()).toLocaleDateString("pt-BR"), ".</p><h2>Peças</h2>").concat(tabPecas(R, false), "<h2>Plano de corte</h2>").concat(pl.map((g) => g.chapas.map((c, i) => '<div class="f"><b>MDF '.concat(esc(g.mat.n), " ").concat(g.e, " mm, chapa ").concat(i + 1, " de ").concat(g.chapas.length, "</b>").concat(svgChapa2(c, g), "</div>")).join("")).join(""), "<h2>Furação e recortes</h2><table>").concat(juntaFuros(R).map((f) => "<tr><td>".concat(esc(f.n), "</td><td>").concat(esc(f.t), "</td><td>").concat(f.v > 1 ? f.v + " vezes" : "", "</td></tr>")).join(""), "</table><h2>Ferragens</h2><table>").concat(R.hw.map((h) => "<tr><td>".concat(esc(h.n), '</td><td class="n">').concat(md(h.q), " ").concat(h.un, "</td></tr>")).join(""), "</table></html>");
+    const pl = M.plano(R.pecas, mats()), m = P.movs[0];
+    return '<!DOCTYPE html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>'.concat(esc(P.nome), "</title><style>body{font:14px/1.4 Arial,sans-serif;margin:24px;color:#111}table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid #bbb;padding:5px 8px 5px 0;text-align:left;vertical-align:top}.n{text-align:right;white-space:nowrap}.leve{color:#555}.pq{font-size:12px}svg{width:100%;height:auto;margin:6px 0 14px}h2{margin-top:26px}.f{break-inside:avoid}</style><h1>").concat(esc(P.nome), "</h1><p>").concat(esc(P.cliente || ""), " ").concat(AMB[P.amb], ". ").concat(P.movs.length > 1 ? R.us.filter((u) => u.r).map((u) => "".concat(esc(u.nome), ": ").concat(mm(u.L), " × ").concat(mm(u.A), " × ").concat(mm(u.P))).join("; ") : "".concat(mm(m.L), " × ").concat(mm(m.A), " × ").concat(mm(m.P), " mm"), ". Emitido em ").concat((/* @__PURE__ */ new Date()).toLocaleDateString("pt-BR"), ".</p><h2>Peças</h2>").concat(tabPecas(R, false), "<h2>Plano de corte</h2>").concat(pl.map((g) => g.chapas.map((c, i) => '<div class="f"><b>MDF '.concat(esc(g.mat.n), " ").concat(g.e, " mm, chapa ").concat(i + 1, " de ").concat(g.chapas.length, "</b>").concat(svgChapa2(c, g), "</div>")).join("")).join(""), "<h2>Furação e recortes</h2><table>").concat(juntaFuros(R).map((f) => "<tr><td>".concat(esc(f.n), "</td><td>").concat(esc(f.t), "</td><td>").concat(f.v > 1 ? f.v + " vezes" : "", "</td></tr>")).join(""), "</table><h2>Ferragens</h2><table>").concat(R.hw.map((h) => "<tr><td>".concat(esc(h.n), '</td><td class="n">').concat(md(h.q), " ").concat(h.un, "</td></tr>")).join(""), "</table></html>");
   }, telaCusto2 = function() {
     const r = recalc2(), c = calcCusto(P, r);
     let fix = false;
@@ -241,7 +310,7 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
     });
     if (fix) salva2();
     const gr = [...new Set(c.li.map((l) => l.grupo))];
-    $("tela").innerHTML = '<div class="pil"><h1>Custo de materiais</h1><div id="tot"></div>'.concat(P.exemplo ? '<p class="leve">Preços fictícios, só para demonstrar o cálculo.</p>' : '<p class="leve">Digite o preço uma vez: ele fica neste projeto e no cadastro para os próximos. Mudar depois não altera projetos antigos.</p>', "\n  ").concat(gr.map((g) => '<div><h2 class="sec" style="margin-bottom:6px">'.concat(g, '</h2><table class="cel"><thead><tr><th>Item</th><th class="n">Preço por unidade</th><th class="n">Total</th></tr></thead><tbody>').concat(c.li.map((l, i) => l.grupo !== g ? "" : "<tr><td>".concat(esc(l.n), '<div class="pq leve">').concat(l.ed ? '<input id="oq-'.concat(l.ed, '" data-b="opcq.').concat(l.ed, '" data-t="n" inputmode="decimal" style="width:84px;min-width:0;display:inline-block" value="').concat(mostra(P.opcq[l.ed]), '" aria-label="Quantidade de ').concat(esc(l.n), '"> ').concat(l.un) : "".concat(md(l.q), " ").concat(l.un === "chapa" && l.q > 1 ? "chapas" : l.un).concat(num(l.usada) ? ", usa ".concat(md(l.usada * 100), "% de uma") : ""), " ").concat(P.precos[l.k] && P.precos[l.k].r ? "· " + esc(P.precos[l.k].r) : "", ' <button class="txt pq" style="min-height:0;padding:0" data-ref="').concat(esc(l.k), '">marca/código</button></div></td><td class="n"><input id="pr-').concat(i, '" data-preco="').concat(esc(l.k), '" inputmode="decimal" autocomplete="off" value="').concat(mostra(l.p), '" placeholder="R$" aria-label="Preço de ').concat(esc(l.n), '"></td><td class="n" id="t-').concat(i, '"></td></tr>')).join(""), "</tbody></table></div>")).join(""), '\n  <h2>O que você vai fornecer</h2><div class="lin">').concat(tick("Tampo", "opc.tampo")).concat(tick("Cuba", "opc.cuba")).concat(tick("Espelho", "opc.espelho")).concat(tick("Vidro", "opc.vidro")).concat(tick("LED", "opc.led"), '</div>\n  <div class="g2">').concat(campo("Sobra de fita (%)", "mov.sobra")).concat(campo("Corte e fita cobrados pela central (não soma)", "central"), '</div>\n  <h2>Comparar ferragens</h2><p class="leve">Custo só das ferragens deste móvel em cada opção.</p><table><tbody id="comp"></tbody></table>\n  ').concat(P.exemplo ? "" : '<div><button data-a="atualiza">Trazer os preços atuais do cadastro</button></div>', "</div>");
+    $("tela").innerHTML = '<div class="pil"><h1>Custo de materiais</h1><div id="tot"></div>'.concat(P.exemplo ? '<p class="leve">Preços fictícios, só para demonstrar o cálculo.</p>' : '<p class="leve">Digite o preço uma vez: ele fica neste projeto e no cadastro para os próximos. Mudar depois não altera projetos antigos.</p>', "\n  ").concat(gr.map((g) => '<div><h2 class="sec" style="margin-bottom:6px">'.concat(g, '</h2><table class="cel"><thead><tr><th>Item</th><th class="n">Preço por unidade</th><th class="n">Total</th></tr></thead><tbody>').concat(c.li.map((l, i) => l.grupo !== g ? "" : "<tr><td>".concat(esc(l.n), '<div class="pq leve">').concat(l.ed ? '<input id="oq-'.concat(l.ed, '" data-b="opcq.').concat(l.ed, '" data-t="n" inputmode="decimal" style="width:84px;min-width:0;display:inline-block" value="').concat(mostra(P.opcq[l.ed]), '" aria-label="Quantidade de ').concat(esc(l.n), '"> ').concat(l.un) : "".concat(md(l.q), " ").concat(l.un === "chapa" && l.q > 1 ? "chapas" : l.un).concat(num(l.usada) ? ", usa ".concat(md(l.usada * 100), "% de uma") : ""), " ").concat(P.precos[l.k] && P.precos[l.k].r ? "· " + esc(P.precos[l.k].r) : "", ' <button class="txt pq" style="min-height:0;padding:0" data-ref="').concat(esc(l.k), '">marca/código</button></div></td><td class="n"><input id="pr-').concat(i, '" data-preco="').concat(esc(l.k), '" inputmode="decimal" autocomplete="off" value="').concat(mostra(l.p), '" placeholder="R$" aria-label="Preço de ').concat(esc(l.n), '"></td><td class="n" id="t-').concat(i, '"></td></tr>')).join(""), "</tbody></table></div>")).join(""), '\n  <h2>O que você vai fornecer</h2><div class="lin">').concat(tick("Tampo", "opc.tampo")).concat(tick("Cuba", "opc.cuba")).concat(tick("Espelho", "opc.espelho")).concat(tick("Vidro", "opc.vidro")).concat(tick("LED", "opc.led"), '</div>\n  <div class="g2">').concat(campo("Sobra de fita (%)", "mov.sobra")).concat(campo("Corte e fita cobrados pela central (não soma)", "central"), '</div>\n  <h2>Comparar ferragens</h2><p class="leve">Custo só das ferragens do projeto em cada opção.</p><table><tbody id="comp"></tbody></table>\n  ').concat(P.exemplo ? "" : '<div><button data-a="atualiza">Trazer os preços atuais do cadastro</button></div>', "</div>");
     saiCusto2();
   }, saiCusto2 = function() {
     const r = recalc2(), c = calcCusto(P, r);
@@ -254,12 +323,15 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
     const op = [["Roldana, sem amortecedor", { cor: "rol", am: 0 }], ["Telescópica, sem amortecedor", { cor: "tel", am: 0 }], ["Telescópica, com amortecedor", { cor: "tel", am: 1 }], ["Oculta, com amortecedor", { cor: "ocu", am: 1 }]];
     $("comp").innerHTML = op.map(([n, o]) => {
       const p = copia(P);
-      Object.assign(p.mov, o);
-      p.mov.cols.forEach((k) => k.itens.forEach((i) => {
-        delete i.cor;
-        delete i.am;
-      }));
-      const l = calcCusto(p, M.calc(p, mats())).li.filter((x) => x.grupo === "Ferragens"), f = l.filter((x) => !num(x.p)), at = P.mov.cor === o.cor && P.mov.am === o.am;
+      p.movs.forEach((m) => {
+        if (m.kind === "vao") return;
+        Object.assign(m, o);
+        m.cols.forEach((k) => k.itens.forEach((i) => {
+          delete i.cor;
+          delete i.am;
+        }));
+      });
+      const l = M.custo(p, M.montagem(p, mats()), [], mats(), precoDe).li.filter((x) => x.grupo === "Ferragens"), f = l.filter((x) => !num(x.p)), m0 = P.movs.find((m) => m.kind !== "vao"), at = m0.cor === o.cor && m0.am === o.am;
       return "<tr><td>".concat(n).concat(at ? " <b>(atual)</b>" : "", '<div class="pq leve">').concat(f.length ? "Sem preço: " + esc(f.map((x) => x.n).join(", ")) : "", '</div></td><td class="n">').concat(f.length ? f.length === l.length ? "–" : "incompleto" : rs(M.soma(l.map((x) => x.t))), "</td></tr>");
     }).join("");
   }, itensCad2 = function() {
@@ -271,8 +343,9 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
     Object.entries(M.DOB).forEach(([k, n]) => [0, 1].forEach((a) => l.push(["Dobradiças por unidade", "dob|".concat(k, "|").concat(a), "".concat(n[0].toUpperCase() + n.slice(1)).concat(a ? " com amortecedor" : "")])));
     Object.entries(M.COR).forEach(([k, c]) => [250, 300, 350, 400, 450, 500, 550].forEach((t) => (k === "rol" ? [0] : [0, 1]).forEach((a) => l.push(["Corrediças por par", "cor|".concat(k, "|").concat(t, "|").concat(a), "".concat(c.n.replace("Corrediça ", "").replace("de ", ""), " ").concat(t, " mm").concat(a ? " com amortecedor" : "")]))));
     [96, 128, 160, 192, 256, 320].forEach((v) => l.push(["Puxadores", "pux|sob|".concat(v), "Sobreposto ".concat(v, " mm")]));
-    l.push(["Puxadores", "pux|perf", "Perfil de topo, por metro"]);
-    [["par45", "Parafuso 4,0 × 45 mm"], ["par14", "Parafuso 3,5 × 14 mm"], ["par25", "Parafuso 3,5 × 25 mm"], ["cav", "Cavilha 8 × 30 mm"], ["bucha", "Bucha e parafuso para parede"], ["cola", "Cola para madeira"], ["sil", "Silicone antifungo"], ["sup", "Suporte de prateleira"], ["pe", "Pé regulável"]].forEach(([k, n]) => l.push(["Fixação e consumo por unidade", k, n]));
+    l.push(["Puxadores", "pux|perf", "Perfil, por metro"], ["Puxadores", "pux|toq", "Fecho-toque"], ["Puxadores", "cava", "Cava de embutir"]);
+    [["pistao", "Pistão a gás"], ["cab", "Tubo cabideiro, por metro"], ["cabs", "Suporte de cabideiro"], ["trilho", "Trilho de correr, par, por metro"], ["rold", "Kit de roldanas, por folha"]].forEach(([k, n]) => l.push(["Guarda-roupa e aéreos", k, n]));
+    [["par45", "Parafuso 4,0 × 45 mm"], ["par14", "Parafuso 3,5 × 14 mm"], ["par25", "Parafuso 3,5 × 25 mm"], ["cav", "Cavilha 8 × 30 mm"], ["bucha", "Bucha e parafuso para parede"], ["cola", "Cola para madeira"], ["sil", "Silicone antifungo"], ["sup", "Suporte de prateleira"], ["pe", "Pé regulável"], ["pres", "Presilha de rodapé"]].forEach(([k, n]) => l.push(["Fixação e consumo por unidade", k, n]));
     [["opc|tampo", "Tampo, por m²"], ["opc|cuba", "Cuba"], ["opc|espelho", "Espelho, por m²"], ["opc|vidro", "Vidro, por m²"], ["opc|led", "Fita de LED, por metro"]].forEach(([k, n]) => l.push(["Itens opcionais", k, n]));
     return l;
   }, telaPrecos2 = function() {
@@ -288,37 +361,39 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
     document.body.classList.toggle("com", !!pj);
     document.body.classList.toggle("apr", apr);
     $("titulo").textContent = pj ? P.nome : "Marcenaria PHT";
-    $("sub").textContent = pj ? P.cliente || "Gabinete de banheiro" : "";
+    $("sub").textContent = pj ? [AMB[P.amb], P.cliente].filter(Boolean).join(" · ") : "";
     sinal2();
     if (pj) $("abas").innerHTML = ABAS.map(([k, n]) => '<button data-aba="'.concat(k, '" ').concat(k === aba ? 'aria-current="page"' : "", ">").concat(n, "</button>")).join("");
-    const of = pj && aba === "montar" && pronta(P), sc = $("tela").scrollTop, mesma = desenha2.u === tela + aba + (P && P.id);
+    if (pj && iM >= P.movs.length) iM = 0;
+    const vazio = pj && (!P.movs.length || refaz), of = pj && aba === "montar" && pronta(P) && !vazio, sc = $("tela").scrollTop, mesma = desenha2.u === tela + aba + (P && P.id);
     desenha2.u = tela + aba + (P && P.id);
     $("oficina").hidden = !of;
     $("tela").hidden = !!of;
     if (of) telaMontar2();
     else if (pj) {
       if (aba !== "medir" && !pronta(P)) $("tela").innerHTML = trava();
+      else if (aba !== "medir" && vazio) telaGerar2();
       else ({ medir: telaMedir2, pecas: telaPecas2, custo: telaCusto2 })[aba]();
     } else if (tela === "precos") telaPrecos2();
     else telaLista2();
+    if (!mesma) $("aviso").hidden = true;
     $("tela").scrollTop = mesma ? sc : 0;
     if (!mesma) $("painel").scrollTop = 0;
   }, vai2 = function(a) {
     aba = a;
     apr = false;
+    refaz = false;
     desenha2();
-  }, atualizaMov2 = function(m) {
-    if (!m.sis) Object.assign(m, { sis: "ext", corI: "branco", painE: !m.fechE, painD: !m.fechD, painB: false });
-    if (m.band === void 0) m.band = true;
-    if (!num(m.ft)) m.ft = 5;
   }, abre2 = function(p) {
-    P = p;
-    atualizaMov2(p.mov);
+    P = arruma2(p);
     tela = "proj";
     hist = [];
     sel = [0, 0];
+    iM = 0;
+    wM = "A";
+    refaz = false;
     aba = pronta(p) ? "montar" : "medir";
-    if (cena) setTimeout(() => cena.enquadrar(), 0);
+    if (cena) cena.reenquadrar();
     desenha2();
   }, antes2 = function(forca) {
     const t = Date.now();
@@ -339,7 +414,10 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
     if (!d.open) d.showModal();
     return d;
   }, pedeNovo2 = function(p) {
-    dialogo2('<form class="pil" id="fnovo"><h2>'.concat(p ? "Editar projeto" : "Novo projeto", '</h2><label class="c">Nome do projeto<input id="n-nome" required maxlength="80" value="').concat(esc(p ? p.nome : ""), '" placeholder="Banheiro da suíte"></label><label class="c">Cliente<input id="n-cli" maxlength="80" value="').concat(esc(p ? p.cliente : ""), '"></label><div class="lin"><button class="pri">').concat(p ? "Salvar" : "Criar e medir", '</button><button type="button" data-fecha>Cancelar</button></div></form>'));
+    dialogo2('<form class="pil" id="fnovo"><h2>'.concat(p ? "Editar projeto" : "Novo projeto", '</h2><label class="c">Nome do projeto<input id="n-nome" required maxlength="80" value="').concat(esc(p ? p.nome : ""), '" placeholder="Banheiro da suíte"></label><label class="c">Cliente<input id="n-cli" maxlength="80" value="').concat(esc(p ? p.cliente : ""), '"></label>').concat(p ? "" : '<label class="c">Ambiente<select id="n-amb">'.concat(Object.entries(AMB).map(([k, n]) => '<option value="'.concat(k, '">').concat(n, "</option>")).join(""), '</select></label><label class="c" id="n-fl" hidden>Formato da cozinha<select id="n-for">').concat(Object.entries(FORMA).map(([k, n]) => '<option value="'.concat(k, '">').concat(n, "</option>")).join(""), "</select></label>"), '<div class="lin"><button class="pri">').concat(p ? "Salvar" : "Criar e medir", '</button><button type="button" data-fecha>Cancelar</button></div></form>'));
+    if (!p) $("n-amb").onchange = () => {
+      $("n-fl").hidden = $("n-amb").value !== "cozinha";
+    };
     $("fnovo").onsubmit = (e) => {
       e.preventDefault();
       const n = $("n-nome").value.trim(), c = $("n-cli").value.trim();
@@ -351,16 +429,40 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
         salva2(p);
         desenha2();
       } else {
-        const q = novo(n, c);
+        const am = $("n-amb").value, q = novo(n, c, am, am === "cozinha" ? $("n-for").value : "I");
         projs[q.id] = q;
         salva2(q);
         abre2(q);
       }
     };
-  }, exemplo2 = function() {
-    const p = novo("Banheiro de exemplo", "Projeto fictício");
+  }, telaBackup2 = function() {
+    const n = Object.keys(projs).length, b = guarda.ler("mpht:bk");
+    dialogo2('<div class="pil"><h2>Backup e sincronização</h2>\n  <h3>Automático, pelo GitHub</h3><p>'.concat(naNuvem() ? "Ligado. Cada alteração vai sozinha para o seu repositório privado, com histórico, e aparece nos outros aparelhos." : "Desligado. Quando ligado, cada alteração vai sozinha para um repositório privado seu, com histórico, e aparece nos outros aparelhos.", "</p>").concat(window.MPHT ? '<div><button class="'.concat(naNuvem() ? "" : "pri", '" data-a="nuvem">').concat(naNuvem() ? "Ver sincronização" : "Ligar", "</button></div>") : "", '\n  <h3 class="sec">Em arquivo</h3><p>').concat(b ? "Último backup em ".concat(new Date(b).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }), ". ") : "", "Guarda ").concat(n === 1 ? "o projeto" : "os ".concat(n, " projetos"), ', os preços e as cores.</p><label class="k"><input type="checkbox" id="bk-f" checked>Incluir as fotos</label>\n  <div class="lin">').concat(downs ? '<button id="bk-s" data-a="bksalva" '.concat(n ? "" : "disabled", ">Salvar backup</button>") : "", '<label class="arqb">Restaurar backup<input id="bk-r" type="file" accept=".json,application/json"></label></div><p id="bk-e" class="pq leve">Restaurar junta os projetos do arquivo com os daqui. Se o mesmo projeto existir nos dois, fica o mais recente.</p><div><button data-fecha>Fechar</button></div></div>'));
+    $("bk-r").onchange = (e) => {
+      const f = e.target.files[0];
+      if (f) restauraBackup(f);
+    };
+  }, trocaUn2 = function(d) {
+    const a = R.us[iM], l = R.us.filter((u) => u.par === a.par && u.alto === a.alto).sort((x, y) => x.x - y.x), o = l[l.indexOf(a) + d];
+    if (!o) {
+      avisa2("Este móvel já está na ponta.");
+      return;
+    }
+    muda2(() => {
+      const x = P.movs[a.i], y = P.movs[o.i];
+      [["fechE"], ["fechD"], ["antes"]].forEach(([k]) => {
+        const t = x[k];
+        x[k] = y[k];
+        y[k] = t;
+      });
+      P.movs[a.i] = y;
+      P.movs[o.i] = x;
+      iM = o.i;
+    });
+  }, exemplo2 = function(tipo = "banheiro") {
+    const p = novo({ banheiro: "Banheiro de exemplo", cozinha: "Cozinha de exemplo", guarda: "Guarda-roupa de exemplo" }[tipo], "Projeto fictício", tipo, tipo === "cozinha" ? "LD" : "I");
     p.exemplo = true;
-    p.id = "exemplo";
+    p.id = "exemplo-" + tipo;
     const c = document.createElement("canvas");
     c.width = 640;
     c.height = 480;
@@ -396,17 +498,28 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
     g.lineTo(330, 400);
     g.stroke();
     Object.assign(p.med, { piso: [1e3, 1005, 1011], teto: [1482, 1479, 1484], esq: [640, 643, 648], dir: [662, 659, 655], fundo: [500, 502, 505, 499, 501, 504, 498, 501, 503], qe: { a: 600, b: 800, d: 997 }, qd: { a: 600, b: 800, d: 1002 }, ok: true, pts: [{ t: "esgoto", x: 205, sx: "e", y: 470, sy: "b", o: "" }, { t: "agua", x: 120, sx: "e", y: 390, sy: "b", o: "" }], fotos: [{ id: "ex", url: c.toDataURL("image/jpeg", 0.85), l: "Geral", marcas: [{ x: 39, y: 69, t: "Esgoto a 205 mm da vertical" }] }] });
-    p.mov.virgem = false;
-    const pr = { mdf: 300, fita: 2, dob: 10, cor: 50, pux: 25, par45: 0.2, par14: 0.1, par25: 0.1, cav: 0.1, bucha: 1, cola: 20, sil: 25, sup: 0.5, pe: 5 };
-    const r = M.calc(p, mats());
+    if (tipo !== "banheiro") {
+      const l = tipo === "cozinha" ? 1600 : 1050, md0 = (e, d) => ({ piso: [1e3, 1003, 1007], teto: [1600, 1598, 1601], esq: e ? [l, l + 2, l + 4] : vazias(3), dir: d ? [l + 3, l + 1, l] : vazias(3), pe: e, pd: d, pts: [], fundo: vazias(9), qe: { a: 600, b: 800, d: null }, qd: { a: 600, b: 800, d: null } });
+      Object.assign(p.med, md0(true, true));
+      p.med.fotos[0].marcas = [];
+      if (tipo === "cozinha") {
+        Object.assign(p.medB, md0(true, false));
+        Object.assign(p.ger, { torre: true, comp: { B: 2900 } });
+      }
+    }
+    if (tipo === "cozinha") p.movs = M.gerarCozinha(p, __spreadProps(__spreadValues({}, p.ger), { ref: M.padrao("base", { corF: "verde" }) })).movs;
+    if (tipo === "guarda") p.movs = M.gerarGuarda(p, { portas: "abrir", ref: M.padrao("guarda", { corF: "freijo" }) }).movs;
+    if (p.movs[0].virgem) p.movs[0].virgem = false;
+    const pr = { pistao: 30, cab: 25, cabs: 3, trilho: 80, rold: 120, cava: 15, pres: 1, mdf: 300, fita: 2, dob: 10, cor: 50, pux: 25, par45: 0.2, par14: 0.1, par25: 0.1, cav: 0.1, bucha: 1, cola: 20, sil: 25, sup: 0.5, pe: 5 };
+    const r = M.montagem(p, mats());
     [...r.hw.map((h) => h.k), ...r.pecas.flatMap((q) => ["mdf|".concat(q.mat, "|").concat(q.e), "fita|".concat(q.fm)])].forEach((k) => p.precos[k] = { p: pr[k.split("|")[0]] });
     Object.assign(p.precos, { "opc|tampo": { p: 600 }, "opc|cuba": { p: 250 } });
     abre2(p);
   }, comeca2 = function(st) {
     carregaLocal2();
     const v = st && st.tela ? st : guarda.ler("mpht:vista") || {};
-    if (v.id === "exemplo") {
-      exemplo2();
+    if (/^exemplo/.test(v.id || "")) {
+      exemplo2(v.id.split("-")[1]);
       aba = v.aba || aba;
     } else if (v.id && projs[v.id]) {
       abre2(projs[v.id]);
@@ -418,7 +531,7 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
       if (!online && db) sinal2("espera");
     }, 1e4);
   };
-  var avisa = avisa2, sinal = sinal2, salva = salva2, salvaCfg = salvaCfg2, agenda = agenda2, apaga = apaga2, enterra = enterra2, carregaLocal = carregaLocal2, chegou = chegou2, bd = bd2, mostraFotos = mostraFotos2, telaLista = telaLista2, telaMedir = telaMedir2, saiMedir = saiMedir2, diagrama = diagrama2, recalc = recalc2, ultimaMont = ultimaMont2, telaMontar = telaMontar2, barra = barra2, painel = painel2, alertas = alertas2, svgChapa = svgChapa2, telaPecas = telaPecas2, csv = csv2, relatorio = relatorio2, telaCusto = telaCusto2, saiCusto = saiCusto2, itensCad = itensCad2, telaPrecos = telaPrecos2, desenha = desenha2, vai = vai2, atualizaMov = atualizaMov2, abre = abre2, antes = antes2, muda = muda2, dialogo = dialogo2, pedeNovo = pedeNovo2, exemplo = exemplo2, comeca = comeca2;
+  var arruma = arruma2, set = set2, avisa = avisa2, sinal = sinal2, salva = salva2, salvaCfg = salvaCfg2, agenda = agenda2, apaga = apaga2, enterra = enterra2, carregaLocal = carregaLocal2, chegou = chegou2, bd = bd2, mostraFotos = mostraFotos2, telaLista = telaLista2, telaMedir = telaMedir2, saiMedir = saiMedir2, diagrama = diagrama2, recalc = recalc2, ultimaMont = ultimaMont2, telaMontar = telaMontar2, barra = barra2, telaGerar = telaGerar2, seletor = seletor2, painel = painel2, alertas = alertas2, svgChapa = svgChapa2, telaPecas = telaPecas2, csv = csv2, relatorio = relatorio2, telaCusto = telaCusto2, saiCusto = saiCusto2, itensCad = itensCad2, telaPrecos = telaPrecos2, desenha = desenha2, vai = vai2, abre = abre2, antes = antes2, muda = muda2, dialogo = dialogo2, pedeNovo = pedeNovo2, telaBackup = telaBackup2, trocaUn = trocaUn2, exemplo = exemplo2, comeca = comeca2;
   const $ = (id) => document.getElementById(id), num = M.num;
   const esc = (t) => String(t != null ? t : "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   const mm = (v) => num(v) ? Math.round(v).toLocaleString("pt-BR") : "–", md = (v) => num(v) ? (Math.round(v * 10) / 10).toLocaleString("pt-BR") : "–";
@@ -461,65 +574,78 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
   };
   const ITENS = { portaE: "Porta, abre à esquerda", portaD: "Porta, abre à direita", porta2: "Duas portas", gaveta: "Gaveta", nicho: "Nicho aberto", fixa: "Frente fixa" };
   const CURTO = { portaE: "Porta", portaD: "Porta", porta2: "2 portas", gaveta: "Gaveta", nicho: "Nicho", fixa: "Fixa" };
-  const novo = (nome, cliente) => ({
+  const medVazia = () => ({ n: 3, piso: vazias(3), teto: vazias(3), esq: vazias(3), dir: vazias(3), pe: true, pd: true, fundo: vazias(9), qe: { a: 600, b: 800, d: null }, qd: { a: 600, b: 800, d: null }, pts: [], obs: "" });
+  const gabinete = () => ({
+    kind: "gab",
+    virgem: true,
+    L: 900,
+    A: 450,
+    P: 460,
+    topo: 850,
+    mont: "susp",
+    pe: 150,
+    ec: 15,
+    ef: 18,
+    folga: 3,
+    frente: "sobre",
+    corC: "carvalho",
+    corF: "carvalho",
+    sis: "ext",
+    corI: "branco",
+    painE: true,
+    painD: true,
+    painB: false,
+    corB: "branco",
+    veioF: "h",
+    pos: "centro",
+    dist: 0,
+    fechE: false,
+    fechD: false,
+    uw: 240,
+    am: 1,
+    cor: "tel",
+    pux: { t: "sob", mod: 128, cor: "preto", pos: "topo", vao: 20, desc: 3 },
+    band: true,
+    ft: 5,
+    tampo: { e: 20, bal: 0, bf: 10, cor: "branco" },
+    cuba: { t: "apoio", col: 0, l: 400, p: 300, h: 130 },
+    sobra: 10,
+    cols: MODELOS["Portas e gavetas"](),
+    fitas: {}
+  });
+  const AMB = { banheiro: "Banheiro", cozinha: "Cozinha", guarda: "Guarda-roupa" }, FORMA = { I: "Reta, uma parede", LD: "Em L, com a direita", LE: "Em L, com a esquerda", U: "Em U, três paredes" };
+  const novo = (nome, cliente, amb = "banheiro", forma = "I") => arruma2({
     id: novoId(),
     nome,
     cliente,
     criado: Date.now(),
     alt: Date.now(),
-    med: { n: 3, piso: vazias(3), teto: vazias(3), esq: vazias(3), dir: vazias(3), pe: true, pd: true, fundo: vazias(9), qe: { a: 600, b: 800, d: null }, qd: { a: 600, b: 800, d: null }, pts: [], fotos: [], obs: "", ok: false },
-    mov: {
-      virgem: true,
-      L: 900,
-      A: 450,
-      P: 460,
-      topo: 850,
-      mont: "susp",
-      pe: 150,
-      ec: 15,
-      ef: 18,
-      folga: 3,
-      frente: "sobre",
-      corC: "carvalho",
-      corF: "carvalho",
-      sis: "ext",
-      corI: "branco",
-      painE: true,
-      painD: true,
-      painB: false,
-      corB: "branco",
-      veioF: "h",
-      pos: "centro",
-      dist: 0,
-      fechE: false,
-      fechD: false,
-      uw: 240,
-      am: 1,
-      cor: "tel",
-      pux: { t: "sob", mod: 128, cor: "preto", pos: "topo", vao: 20, desc: 3 },
-      band: true,
-      ft: 5,
-      tampo: { e: 20, bal: 0, bf: 10, cor: "branco" },
-      cuba: { t: "apoio", col: 0, l: 400, p: 300, h: 130 },
-      sobra: 10,
-      cols: MODELOS["Portas e gavetas"](),
-      fitas: {}
-    },
+    amb,
+    forma,
+    canto: 50,
+    med: __spreadProps(__spreadValues({}, medVazia()), { fotos: [], ok: false }),
+    movs: amb === "banheiro" ? [gabinete()] : [],
+    ger: { geladeira: true, torre: false, fogao: "cook", aereo: true, lava: false, portas: "abrir", corF: "carvalho", comp: {} },
     opc: { tampo: true, cuba: true, espelho: false, vidro: false, led: false },
     opcq: {},
     precos: {},
     central: null
   });
-  let projs = {}, cfg = { cat: {}, mats: [], alt: 0 }, P = null, aba = "medir", tela = "lista", sel = [0, 0], hist = [], ultHist = 0, R = null, cena = null, apr = false, cotas = true, comTampo = true;
+  let projs = {}, cfg = { cat: {}, mats: [], alt: 0 }, P = null, aba = "medir", tela = "lista", iM = 0, wM = "A", alvo = "todos", refaz = false, sel = [0, 0], hist = [], ultHist = 0, R = null, cena = null, apr = false, cotas = true, comTampo = true;
   const mats = () => M.MATS.concat(cfg.mats || []), matDe = (id) => mats().find((m) => m.id === id) || M.MATS[0];
-  const pronta = (p) => p.med.ok && !M.faltas(p.med).length;
-  const get = (path) => path.split(".").reduce((o, k) => o == null ? o : o[k], P);
-  const set = (path, v) => {
-    const ks = path.split("."), u = ks.pop();
-    ks.reduce((o, k) => {
+  const pronta = (p) => p.med.ok && !M.faltasProj(p).length;
+  const mv = () => P.movs[iM] || (iM = 0, P.movs[0]), medW = () => P[M.CHMED[wM]], chave = () => iM + ":" + sel.join("-");
+  const raizDe = (k) => k === "mov" ? mv() : k === "med" ? medW() : P[k];
+  const get = (path) => {
+    const [a, ...ks] = path.split(".");
+    return ks.reduce((o, k) => o == null ? o : o[k], raizDe(a));
+  };
+  const poe = (o, ks, v) => {
+    const u = ks[ks.length - 1];
+    ks.slice(0, -1).reduce((q, k) => {
       var _a;
-      return (_a = o[k]) != null ? _a : o[k] = {};
-    }, P)[u] = v;
+      return (_a = q[k]) != null ? _a : q[k] = {};
+    }, o)[u] = v;
   };
   let db = null, assets = null, downs = null, online = false, sujos = new Set(guarda.ler("mpht:sujos") || []), mortos = new Set(guarda.ler("mpht:mortos") || []), gravando = {}, tempos = {}, estado = "aparelho";
   const marca = () => {
@@ -716,8 +842,31 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
   const corSeg = (c) => /^#[0-9a-f]{6}$/i.test(c) ? c : "#999999";
   const tick = (rot, path) => '<label class="k"><input type="checkbox" data-b="'.concat(path, '" data-t="b" ').concat(get(path) ? "checked" : "", ">").concat(rot, "</label>");
   const desenhoVazio = '<svg viewBox="0 0 640 250" role="img" aria-label="Parede com a cruz do laser e um gabinete de banheiro"><rect x="20" y="10" width="600" height="222" fill="var(--sup)" stroke="none"/><path d="M20 226L620 238V250H20z" fill="var(--fio)" stroke="none"/><rect x="190" y="112" width="260" height="84" fill="#c8a679" stroke="none"/><rect x="184" y="104" width="272" height="9" fill="var(--ink)" stroke="none"/><rect x="225" y="84" width="96" height="20" rx="7" fill="var(--leve)" stroke="none"/><path d="M273 113v83M356 113v83M356 141h94M356 168h94" stroke="#0005" stroke-width="2"/><path d="M20 62H620M480 10V236" stroke="var(--laser)" stroke-width="2.5"/></svg>';
-  const rodape = () => window.MPHT ? '<p style="margin-top:22px"><button data-a="nuvem">'.concat(MPHT.ligada() ? "Sincronização ligada" : "Sincronizar aparelhos", '</button></p><p class="pq leve" style="margin-top:10px">Versão ').concat(MPHT.versao, "</p>") : "";
-  const trava = () => '<div class="pil" style="max-width:560px"><h1>'.concat(P.med.fotos.length ? "Conclua a medição primeiro" : "Falta a foto do espaço", "</h1><p>O móvel é montado a partir do vão medido.</p>").concat(M.faltas(P.med).length ? '<div class="alertas">'.concat(M.faltas(P.med).map((x) => "<span>".concat(x, "</span>")).join(""), "</div>") : "", '<div><button class="pri" data-aba="medir">Ir para a medição</button></div></div>');
+  const resumo = (p) => {
+    if (!pronta(p)) return p.med.fotos.length ? "medição em rascunho" : "medição em rascunho, falta foto";
+    const m = p.movs[0];
+    return !m ? "pronto para montar" : p.movs.length > 1 ? "".concat(p.movs.filter((x) => x.kind !== "vao").length, " móveis") : "".concat(mm(m.L), " × ").concat(mm(m.A), " × ").concat(mm(m.P));
+  };
+  const naNuvem = () => window.MPHT ? MPHT.ligada() : online;
+  const rodape = () => {
+    const n = Object.keys(projs).length, b = guarda.ler("mpht:bk") || 0, velho = n && !naNuvem() && Date.now() - b > 6048e5;
+    return '<div class="pil" style="margin-top:26px">'.concat(velho ? '<div class="alertas"><span>'.concat(b ? "Último backup em ".concat(new Date(b).toLocaleDateString("pt-BR"), ".") : "Seus projetos estão só neste aparelho.", " Faça um backup para não correr o risco de perder.</span></div>") : "", '<div><button data-a="backup">Backup e sincronização</button></div>').concat(window.MPHT ? '<p class="pq leve">Versão '.concat(MPHT.versao, "</p>") : "", "</div>");
+  };
+  const exemplos = '<div class="lin"><button data-ex="banheiro">Banheiro</button><button data-ex="cozinha">Cozinha em L</button><button data-ex="guarda">Guarda-roupa</button></div>';
+  const trava = () => '<div class="pil" style="max-width:560px"><h1>'.concat(P.med.fotos.length ? "Conclua a medição primeiro" : "Falta a foto do espaço", "</h1><p>O móvel é montado a partir do vão medido.</p>").concat(M.faltasProj(P).length ? '<div class="alertas">'.concat(M.faltasProj(P).map((x) => "<span>".concat(x, "</span>")).join(""), "</div>") : "", '<div><button class="pri" data-aba="medir">Ir para a medição</button></div></div>');
+  const ultimaSel = () => {
+    if (cena) {
+      cena.selecionar(iM);
+      cena.realcar(apr ? null : chave());
+    }
+  };
+  const corPrinc = () => (P.movs.find((m) => m.kind !== "vao") || {}).corF;
+  const ITG = { aberto: "Vão com prateleiras", cabide: "Cabideiro", gavi: "Gavetas internas", nicho: "Nicho" };
+  const itensDe = (m) => m.kind === "guarda" ? ITG : __spreadValues(__spreadValues(__spreadValues(__spreadValues({}, ITENS), m.kind === "aereo" ? { basc: "Porta basculante" } : {}), m.kind === "torre" ? { forno: "Vão do forno", micro: "Vão do micro-ondas" } : {}), m.kind === "base" || m.kind === "aereo" ? { cega: "Frente cega (canto)" } : {});
+  Object.assign(CURTO, { aberto: "Vão", cabide: "Cabide", gavi: "Gavetas", forno: "Forno", micro: "Micro", basc: "Bascul.", cega: "Cega" });
+  const item = (t, h, x) => __spreadValues({ t, h: h || null, prat: 0 }, x), col = (w, ...i) => ({ w, itens: i });
+  const modelosDe = (k) => k === "gab" ? MODELOS : k === "base" ? { "Duas portas": () => [col(null, item("porta2", null, { prat: 1 }))], "Três gavetas": M.gaveteiro, "Dois gavetões": () => [col(null, item("gaveta"), item("gaveta"))], "Gaveta e portas": () => [col(null, item("gaveta", 160), item("porta2", null, { prat: 1 }))], "Canto cego à direita": () => [col(null, item("portaE", null, { prat: 1 })), col(608, item("cega"))], "Canto cego à esquerda": () => [col(608, item("cega")), col(null, item("portaD", null, { prat: 1 }))] } : k === "aereo" ? { "Duas portas": () => [col(null, item("porta2", null, { prat: 1 }))], Basculante: () => [col(null, item("basc"))], "Portas e nicho": () => [col(null, item("porta2", null, { prat: 1 }), item("nicho", 250))], "Canto cego à direita": () => [col(null, item("portaE", null, { prat: 1 })), col(378, item("cega"))], "Canto cego à esquerda": () => [col(378, item("cega")), col(null, item("portaD", null, { prat: 1 }))] } : k === "torre" ? { "Forno e micro-ondas": () => M.padrao("torre").cols, Despensa: () => [col(null, item("porta2", 900, { prat: 2 }), item("porta2", null, { prat: 3 }))], "Só forno": () => [col(null, item("porta2", 700, { prat: 1 }), item("forno", 600), item("gaveta"), item("gaveta"))] } : { "Cabideiro alto": () => M.interior(2, mv().portas === "correr" ? "nenhuma" : "porta2").map((c) => __spreadProps(__spreadValues({}, c), { itens: [item("aberto", 350), item("cabide")] })), "Duas colunas": () => M.interior(2, mv().portas === "correr" ? "nenhuma" : "porta2"), "Três colunas": () => M.interior(3, mv().portas === "correr" ? "nenhuma" : "porta2") };
+  const TRI = [["auto", "Automático"], [true, "Com painel"], [false, "Sem painel"]];
   const ladosSvg = (f) => '<svg viewBox="0 0 46 34"><rect x="8" y="7" width="30" height="20" stroke="var(--fio)" stroke-width="1.5" fill="var(--sup)"/>'.concat([["M8 7H38", 0], ["M8 27H38", 1], ["M8 7V27", 2], ["M38 7V27", 3]].map(([d, i]) => f[i] ? '<path d="'.concat(d, '" stroke="var(--laser)" stroke-width="3.5"/>') : "").join(""), "</svg>");
   const nomeF = (f) => {
     const c = f[0] + f[1], l = f[2] + f[3];
@@ -727,7 +876,7 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
     const n = parseInt(corSeg(c).slice(1), 16);
     return (n >> 16) * 0.3 + (n >> 8 & 255) * 0.59 + (n & 255) * 0.11 > 125;
   };
-  const tabPecas = (r, edita) => '<table class="cel"><thead><tr><th>Nº</th><th>Peça</th><th class="n">Compr. × larg.</th><th class="n">Qtd.</th><th>Fita</th></tr></thead><tbody>'.concat(r.pecas.map((q, i) => "<tr><td>".concat(q.num, "</td><td>").concat(esc(q.n), '<div class="pq leve">MDF ').concat(esc(matDe(q.mat).n), " ").concat(q.e, " mm").concat(q.fm !== q.mat && q.fita.some(Boolean) ? ", fita ".concat(esc(matDe(q.fm).n)) : "").concat(q.nota ? ". " + esc(q.nota) : "", '</div></td><td class="n">').concat(md(q.c), " × ").concat(md(q.l), '</td><td class="n">').concat(q.q, "</td><td>").concat(edita ? '<button class="lados" data-fita="'.concat(i, '" aria-label="Fita: ').concat(nomeF(q.fita), '. Tocar para mudar">').concat(ladosSvg(q.fita), "</button>") : nomeF(q.fita), "</td></tr>")).join(""), "</tbody></table>");
+  const tabPecas = (r, edita) => '<table class="cel"><thead><tr><th>Nº</th><th>Peça</th><th class="n">Compr. × larg.</th><th class="n">Qtd.</th><th>Fita</th></tr></thead><tbody>'.concat(r.pecas.map((q, i) => "<tr><td>".concat(q.num, "</td><td>").concat(esc(q.n), '<div class="pq leve">MDF ').concat(esc(matDe(q.mat).n), " ").concat(q.e, " mm").concat(q.fm !== q.mat && q.fita.some(Boolean) ? ", fita ".concat(esc(matDe(q.fm).n)) : "").concat(q.nota ? ". " + esc(q.nota) : "").concat(q.onde && q.onde.length ? ". <b>".concat(esc(q.onde.join(", ")), "</b>") : "", '</div></td><td class="n">').concat(md(q.c), " × ").concat(md(q.l), '</td><td class="n">').concat(q.q, "</td><td>").concat(edita ? '<button class="lados" data-fita="'.concat(i, '" aria-label="Fita: ').concat(nomeF(q.fita), '. Tocar para mudar">').concat(ladosSvg(q.fita), "</button>") : nomeF(q.fita), "</td></tr>")).join(""), "</tbody></table>");
   const juntaFuros = (r) => {
     const g = {};
     r.furos.forEach((f) => {
@@ -759,7 +908,7 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
   };
   const calcCusto = (p, r) => M.custo(p, r, M.plano(r.pecas, mats()), mats(), precoDe);
   const ABAS = [["medir", "Medição"], ["montar", "Móvel"], ["pecas", "Peças"], ["custo", "Custo"]];
-  const foto = () => JSON.stringify({ med: P.med, mov: P.mov, opc: P.opc, opcq: P.opcq });
+  const foto = () => JSON.stringify({ med: P.med, medB: P.medB, medC: P.medC, movs: P.movs, forma: P.forma, canto: P.canto, ger: P.ger, opc: P.opc, opcq: P.opcq });
   let t3 = 0;
   const depois3 = () => {
     clearTimeout(t3);
@@ -771,7 +920,7 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
       }
     }, 160);
   };
-  const LIM = { "mov.L": [250, 2700], "mov.A": [150, 1800], "mov.P": [200, 900], "mov.folga": [1, 10], "mov.ft": [0, 40], "mov.tampo.e": [6, 200], "mov.cuba.l": [150, 1200], "mov.cuba.p": [150, 700], "mov.cuba.h": [40, 300], "mov.topo": [200, 2400], "mov.pe": [50, 400], "mov.uw": [120, 700], "mov.pux.vao": [10, 60], "mov.pux.desc": [0, 60], "mov.tampo.bf": [0, 200], "mov.tampo.bal": [0, 200], "mov.dist": [0, 5e3], "mov.sobra": [0, 100] };
+  const LIM = { "mov.L": [250, 2700], "mov.A": [150, 2700], "mov.y": [300, 2600], "mov.antes": [0, 6e3], "canto": [0, 200], "mov.P": [200, 900], "mov.folga": [1, 10], "mov.ft": [0, 40], "mov.tampo.e": [6, 200], "mov.cuba.l": [150, 1200], "mov.cuba.p": [150, 700], "mov.cuba.h": [40, 300], "mov.topo": [200, 2400], "mov.pe": [30, 400], "mov.uw": [120, 700], "mov.pux.vao": [10, 60], "mov.pux.desc": [0, 60], "mov.tampo.bf": [0, 200], "mov.tampo.bal": [0, 200], "mov.dist": [0, 5e3], "mov.sobra": [0, 100] };
   async function verFoto(id) {
     const f = P.med.fotos.find((x) => x.id === id);
     if (!f) return;
@@ -823,6 +972,96 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
       desenha2();
     };
   }
+  const lerUrl = (b) => new Promise((ok, no) => {
+    const r = new FileReader();
+    r.onload = () => ok(r.result);
+    r.onerror = no;
+    r.readAsDataURL(b);
+  });
+  async function salvaBackup() {
+    const comF = $("bk-f").checked, bt = $("bk-s"), fotos = {};
+    let falta = 0;
+    bt.disabled = true;
+    bt.textContent = "Preparando…";
+    if (comF) for (const p of Object.values(projs)) for (const f of p.med.fotos) {
+      try {
+        let b = await fotoBd("get", f.id);
+        if (!b && f.a) b = window.MPHT ? await MPHT.foto(f.a) : await (await fetch("/_blob/" + f.a)).blob();
+        if (b) fotos[f.id] = await lerUrl(b);
+        else falta++;
+      } catch (e) {
+        falta++;
+      }
+    }
+    const d = /* @__PURE__ */ new Date(), z = (x) => String(x).padStart(2, "0"), nome = "Backup-Marcenaria-".concat(d.getFullYear(), "-").concat(z(d.getMonth() + 1), "-").concat(z(d.getDate()), ".json");
+    try {
+      await downs.save({ filename: nome, data: JSON.stringify({ app: "marcenaria-pht", v: 1, em: Date.now(), projetos: Object.values(projs), cfg, fotos }) });
+      guarda.por("mpht:bk", Date.now());
+      telaBackup2();
+      $("bk-e").textContent = "Backup gerado: ".concat(nome, ".").concat(falta ? " ".concat(falta, " ").concat(falta === 1 ? "foto não estava" : "fotos não estavam", " neste aparelho.") : "", " Confira se ele aparece nos seus arquivos.");
+      if (tela === "lista") telaLista2();
+    } catch (e) {
+      telaBackup2();
+      $("bk-e").textContent = e && e.code === "declined" ? "Backup cancelado." : "Não foi possível salvar o arquivo neste aparelho. Use a sincronização pelo GitHub.";
+    }
+  }
+  async function restauraBackup(file) {
+    const er = (t) => {
+      $("bk-e").textContent = t;
+    };
+    let d;
+    try {
+      d = JSON.parse(await new Promise((ok, no) => {
+        const r = new FileReader();
+        r.onload = () => ok(r.result);
+        r.onerror = no;
+        r.readAsText(file);
+      }));
+    } catch (e) {
+      return er("Este arquivo não é um backup válido.");
+    }
+    if (!d || d.app !== "marcenaria-pht" || !Array.isArray(d.projetos)) return er("Este arquivo não é um backup do Marcenaria PHT.");
+    let novos = 0, trocados = 0, iguais = 0;
+    for (const q of d.projetos) {
+      if (!q || !/^[\w-]{4,40}$/.test(q.id || "") || !q.med || !Array.isArray(q.med.piso)) continue;
+      const l = projs[q.id];
+      if (l && l.alt >= q.alt) {
+        iguais++;
+        continue;
+      }
+      for (const f of q.med.fotos || []) {
+        const u = d.fotos && d.fotos[f.id];
+        if (typeof u === "string" && u.startsWith("data:image/")) {
+          const s = atob(u.split(",")[1]), b = new Uint8Array(s.length);
+          for (let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i);
+          await fotoBd("put", f.id, new Blob([b], { type: "image/jpeg" }));
+        }
+      }
+      const alt = q.alt;
+      try {
+        projs[q.id] = arruma2(q);
+      } catch (e) {
+        delete projs[q.id];
+        if (l) projs[q.id] = l;
+        continue;
+      }
+      mortos.delete(q.id);
+      q.alt = alt;
+      guarda.por("mpht:p:" + q.id, q);
+      sujos.add(q.id);
+      agenda2(q.id);
+      l ? trocados++ : novos++;
+    }
+    if (d.cfg && d.cfg.cat) {
+      cfg.cat = __spreadValues(__spreadValues({}, d.cfg.cat), cfg.cat);
+      cfg.mats = (d.cfg.mats || []).filter((m) => m && !cfg.mats.some((x) => x.id === m.id)).concat(cfg.mats);
+      salvaCfg2();
+    }
+    marca();
+    if (tela === "lista") telaLista2();
+    telaBackup2();
+    $("bk-e").textContent = "Restaurado: ".concat(novos, " ").concat(novos === 1 ? "projeto novo" : "projetos novos", ", ").concat(trocados, " ").concat(trocados === 1 ? "atualizado" : "atualizados", " e ").concat(iguais, " já em dia.");
+  }
   document.addEventListener("input", (e) => {
     const t = e.target, b = t.dataset.b;
     if (t.dataset.cat) {
@@ -849,7 +1088,7 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
     if (LIM[b]) {
       if (v === null || v < LIM[b][0] || v > LIM[b][1]) return;
     }
-    set(b, v);
+    set2(b, v);
     salva2();
     if (aba === "medir") {
       if (nm) saiMedir2();
@@ -866,12 +1105,17 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
     if (!b) return;
     if (t.tagName === "SELECT" || t.type === "checkbox") {
       antes2(true);
-      set(b, t.type === "checkbox" ? t.checked : JSON.parse(t.value));
+      set2(b, t.type === "checkbox" ? t.checked : JSON.parse(t.value));
       if (/itens\.\d+\.t$/.test(b)) {
-        const it = P.mov.cols[sel[0]].itens[sel[1]];
+        const it = mv().cols[sel[0]].itens[sel[1]];
         delete it.u;
         delete it.cor;
         if (!it.prat) it.prat = 0;
+        if (it.t === "gavi" && !it.q) it.q = 2;
+      }
+      if (b === "mov.vao") {
+        mv().P = M.VAOS[mv().vao][2];
+        mv().L = { geladeira: 900, fogao: 780, lava: 610, livre: 600 }[mv().vao];
       }
       salva2();
       desenha2();
@@ -881,7 +1125,7 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
       const v = ler(t.value), [a, z] = LIM[b];
       if (v === null || v < a || v > z) {
         const w = v === null ? get(b) : Math.min(z, Math.max(a, v));
-        set(b, w);
+        set2(b, w);
         t.value = mostra(w);
         salva2();
         avisa2("Use um valor entre ".concat(mm(a), " e ").concat(mm(z), "."));
@@ -903,16 +1147,21 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
       tela = "precos";
       desenha2();
     },
-    ponto: () => muda2(() => P.med.pts.push({ t: P.med.pts.length ? "agua" : "esgoto", x: null, sx: "e", y: null, sy: "b", o: "" })),
+    ponto: () => muda2(() => medW().pts.push({ t: medW().pts.length ? "agua" : "esgoto", x: null, sx: "e", y: null, sy: "b", o: "" })),
     concluir: () => {
-      const f = M.faltas(P.med);
+      const f = M.faltasProj(P);
       if (f.length) {
+        const w = M.paredes(P).find((w2) => M.faltas(__spreadProps(__spreadValues({}, P[M.CHMED[w2]]), { fotos: [1] })).length);
+        if (w && w !== wM) {
+          wM = w;
+          desenha2();
+        }
         avisa2(f[0]);
         return;
       }
       P.med.ok = true;
-      const m = P.mov, v = M.vao(P.med, m.P);
-      if (m.virgem) {
+      const m = P.movs[0], v = M.vao(P.med, m ? m.P : 580);
+      if (m && m.virgem) {
         if (v.largura !== null) m.L = Math.max(300, Math.min(900, Math.floor((v.largura - 40) / 10) * 10));
         if (m.L < 700) m.cols = MODELOS["Duas portas"]();
         m.virgem = false;
@@ -921,7 +1170,7 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
       vai2("montar");
     },
     encher: () => muda2(() => {
-      const m = P.mov, v = R.vao.largura;
+      const m = mv(), v = R.us[iM].r.vao.largura;
       m.L = Math.max(250, Math.min(2700, Math.floor(v) - 40));
       m.fechE = m.fechD = true;
       m.painE = m.painD = false;
@@ -930,23 +1179,65 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
         if (m.cols.every((k) => num(k.w))) c.w = null;
       });
     }),
+    refazer: () => {
+      refaz = true;
+      desenha2();
+    },
+    gerar: () => {
+      const o = __spreadProps(__spreadValues({}, P.ger), { ref: M.padrao(P.amb === "guarda" ? "guarda" : "base", P.movs.find((m) => m.kind !== "vao") ? __spreadProps(__spreadValues({}, P.movs.find((m) => m.kind !== "vao")), { corF: P.ger.corF }) : { corF: P.ger.corF }) }), g = P.amb === "guarda" ? M.gerarGuarda(P, o) : M.gerarCozinha(P, o), curto = g.erros.filter((e) => /curt/.test(e));
+      if (curto.length || !g.movs.length) {
+        $("ger-e").innerHTML = '<div class="alertas">'.concat(g.erros.map((e) => "<span>".concat(esc(e), "</span>")).join(""), "<span>Tire algum item ou aumente o comprimento.</span></div>");
+        return;
+      }
+      antes2(true);
+      P.movs = g.movs;
+      iM = 0;
+      sel = [0, 0];
+      refaz = false;
+      salva2();
+      if (cena) cena.reenquadrar();
+      desenha2();
+      if (g.erros.length) avisa2(g.erros[0]);
+    },
+    unmais: () => {
+      const ws = M.paredes(P), ks = P.amb === "guarda" ? ["guarda", "torre", "base", "aereo", "vao"] : P.amb === "cozinha" ? ["base", "aereo", "torre", "vao"] : ["aereo", "torre", "base", "vao"];
+      dialogo2('<div class="pil"><h2>Adicionar móvel</h2>'.concat(ws.length > 1 ? '<label class="c">Parede<select id="u-w">'.concat(ws.map((w) => '<option value="'.concat(w, '" ').concat(P.movs.length && mv().par === w ? "selected" : "", ">").concat(M.PAREDE[w], "</option>")).join(""), "</select></label>") : "").concat(ks.map((k) => '<button data-novoun="'.concat(k, '">').concat({ base: "Balcão, com pés e rodapé", aereo: "Armário suspenso (aéreo)", torre: "Torre alta", guarda: "Guarda-roupa", vao: "Espaço para geladeira, fogão ou lava-louças" }[k], "</button>")).join(""), "<button data-fecha>Cancelar</button></div>"));
+    },
+    undup: () => muda2(() => {
+      const c = copia(mv());
+      c.fechE = c.fechD = false;
+      delete c.nome;
+      P.movs.splice(iM + 1, 0, c);
+      iM++;
+      sel = [0, 0];
+    }),
+    untira: () => muda2(() => {
+      if (cena) cena.reenquadrar();
+      P.movs.splice(iM, 1);
+      iM = Math.max(0, iM - 1);
+      sel = [0, 0];
+    }),
+    unesq: () => trocaUn2(-1),
+    undir: () => trocaUn2(1),
+    backup: () => telaBackup2(),
+    bksalva: () => salvaBackup(),
     colmais: () => muda2(() => {
-      P.mov.cols.splice(sel[0] + 1, 0, { w: null, itens: [{ t: "portaE", h: null, prat: 0 }] });
-      if (P.mov.cuba.col > sel[0]) P.mov.cuba.col++;
+      mv().cols.splice(sel[0] + 1, 0, mv().kind === "guarda" ? { w: null, porta: mv().portas === "correr" ? "nenhuma" : "porta2", itens: [{ t: "aberto", h: 350, prat: 0 }, { t: "aberto", h: null, prat: 4 }] } : { w: null, itens: [{ t: "portaE", h: null, prat: 0 }] });
+      if (mv().cuba.col > sel[0]) mv().cuba.col++;
       sel = [sel[0] + 1, 0];
     }),
     itmais: () => muda2(() => {
-      const c = P.mov.cols[sel[0]].itens, a = copia(c[sel[1]]);
+      const c = mv().cols[sel[0]].itens, a = copia(c[sel[1]]);
       a.h = null;
       c[sel[1]].h = null;
       c.splice(sel[1] + 1, 0, a);
     }),
     itsobe: () => muda2(() => {
-      const c = P.mov.cols[sel[0]].itens, [x] = c.splice(sel[1], 1);
+      const c = mv().cols[sel[0]].itens, [x] = c.splice(sel[1], 1);
       c.splice(--sel[1], 0, x);
     }),
     ittira: () => muda2(() => {
-      const m = P.mov, c = m.cols[sel[0]].itens;
+      const m = mv(), c = m.cols[sel[0]].itens;
       c.splice(sel[1], 1);
       if (!c.length) {
         m.cols.splice(sel[0], 1);
@@ -966,7 +1257,7 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
         salvaCfg2();
         $("dlg").close();
         muda2(() => {
-          P.mov.corF = c.id;
+          set2("mov.corF", c.id);
         });
       };
     },
@@ -994,12 +1285,17 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
     if (d.aba) return vai2(d.aba);
     if (d.abre) return projs[d.abre] && abre2(projs[d.abre]);
     if (d.verfoto) return verFoto(d.verfoto);
+    if (d.alvo) {
+      alvo = JSON.parse(d.v);
+      painel2();
+      return;
+    }
     if (d.set) {
       const v = JSON.parse(d.v);
       if (get(d.set) === v) return;
       if (d.set === "med.n") {
         muda2(() => {
-          const m = P.med;
+          const m = medW();
           ["piso", "teto", "esq", "dir"].forEach((k) => {
             const a = m[k];
             m[k] = v === 5 ? [a[0], null, a[1], null, a[2]] : [a[0], a[2], a[4]];
@@ -1008,33 +1304,68 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
         });
         return;
       }
-      return muda2(() => set(d.set, v));
+      return muda2(() => set2(d.set, v));
     }
     if (d.tira) return muda2(() => {
       const k = d.tira.split("."), i = k.pop();
       get(k.join(".")).splice(i, 1);
     });
-    if (d.item) {
-      sel = d.item.split("-").map(Number);
+    if (d.item || d.un) {
+      if (d.un) {
+        iM = +d.un;
+        sel = [0, 0];
+      }
+      if (d.item) sel = d.item.split("-").map(Number);
       painel2();
-      if (cena) cena.realcar(d.item);
+      ultimaSel();
       return;
     }
+    if (d.parede) {
+      wM = d.parede;
+      desenha2();
+      return;
+    }
+    if (d.ex) return exemplo2(d.ex);
+    if (d.novoun) {
+      const w = $("u-w") ? $("u-w").value : "A", k = d.novoun, ref = P.movs.find((m) => m.kind !== "vao");
+      $("dlg").close();
+      return muda2(() => {
+        const m = M.padrao(k, ref), u0 = R && R.us[0];
+        m.par = w;
+        if (P.amb === "banheiro" && u0 && u0.r && P.movs[0].kind === "gab") {
+          const c = M.limites(P, "A").cE, x = c === null ? 0 : Math.max(0, Math.round(u0.x - c));
+          if (k === "aereo") {
+            m.L = P.movs[0].L;
+            m.P = 160;
+            m.antes = P.movs.some((q) => q.kind === "aereo") ? 0 : x;
+          } else if (P.movs.length === 1) P.movs[0].antes = x;
+        }
+        const i = P.movs.length && mv().par === w && mv().kind === "aereo" === (k === "aereo") ? iM + 1 : P.movs.length;
+        P.movs.splice(i, 0, m);
+        iM = i;
+        sel = [0, 0];
+        if (cena) cena.reenquadrar();
+      });
+    }
     if (d.modelo) return muda2(() => {
-      P.mov.cols = MODELOS[d.modelo]();
-      P.mov.cuba.col = 0;
+      mv().cols = modelosDe(mv().kind)[d.modelo]();
+      mv().cuba.col = 0;
       sel = [0, 0];
     });
-    if (d.cor) return muda2(() => {
-      const m = P.mov;
+    if (d.cor) return muda2(() => P.movs.forEach((m) => {
+      if (m.kind === "vao") return;
       if (m.corC === m.corF) m.corC = d.cor;
       m.corF = d.cor;
-    });
+    }));
     if (d.fita) {
       const q = R.pecas[d.fita], ciclo = [[1, 1, 1, 1], [1, 0, 0, 0], [1, 1, 0, 0], [1, 0, 1, 0], [1, 0, 1, 1], [0, 0, 0, 0]], i = ciclo.findIndex((c) => c.join() === q.fita.join());
-      return muda2(() => {
-        (P.mov.fitas = P.mov.fitas || {})[q.k] = ciclo[(i + 1) % ciclo.length];
-      });
+      if (/^(rod|fcan)$/.test(q.k)) {
+        avisa2("A fita desta peça é fixa.");
+        return;
+      }
+      return muda2(() => P.movs.forEach((m) => {
+        if (m.kind !== "vao") (m.fitas = m.fitas || {})[q.k] = ciclo[(i + 1) % ciclo.length];
+      }));
     }
     if (d.ref) {
       const k = d.ref, a = P.precos[k] || {};
@@ -1105,7 +1436,7 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
             cena.tampo(true);
           }
           cena.cotas(!apr && cotas);
-          cena.realcar(apr ? null : sel.join("-"));
+          cena.realcar(apr ? null : chave());
           setTimeout(() => {
             cena.tam();
             cena.enquadrar();
@@ -1144,6 +1475,8 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
     const s = JSON.parse(hist.pop()), f = P.med.fotos;
     Object.assign(P, s);
     P.med.fotos = f;
+    if (iM >= P.movs.length) iM = 0;
+    sel = [0, 0];
     ultHist = 0;
     salva2();
     desenha2();

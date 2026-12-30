@@ -71,7 +71,7 @@ var __spreadValues = (a, b) => {
       const f = fundos[m.uuid] = fundos[m.uuid] || { m: m.clone(), cor: m.color.clone() };
       return f.m;
     };
-    let raiz = null, moveis = [], abre = 0, alvo = 0, mostraCotas = true, mostraTampo = true, tampoG = null, sujo = 1, ultimo = null, enquadrado = false, cotasG = null, selId = null, realces = {};
+    let chaoMat = null, raiz = null, moveis = [], abre = 0, alvo = 0, mostraCotas = true, mostraTampo = true, tampoG = null, sujo = 1, ultimo = null, enquadrado = false, cotasG = null, selId = null, selU = 0, realces = {}, bb = null, lados = [0, 0];
     const tex = {};
     const rnd = (s) => () => (s = s * 16807 % 2147483647) / 2147483647;
     function madeira(cor) {
@@ -83,8 +83,8 @@ var __spreadValues = (a, b) => {
       g.fillStyle = cor;
       g.fillRect(0, 0, 1024, 512);
       for (let i = 0; i < 420; i++) {
-        const y = r() * 512, a = 3 + r() * 9, f = 1 + Math.floor(r() * 2), ph = r() * 6.28, esc = r() > 0.42;
-        g.strokeStyle = esc ? "rgba(40,22,8,".concat(0.03 + r() * 0.1, ")") : "rgba(255,240,215,".concat(0.03 + r() * 0.08, ")");
+        const y = r() * 512, a = 3 + r() * 9, f = 1 + Math.floor(r() * 2), ph = r() * 6.28, esc2 = r() > 0.42;
+        g.strokeStyle = esc2 ? "rgba(40,22,8,".concat(0.03 + r() * 0.1, ")") : "rgba(255,240,215,".concat(0.03 + r() * 0.08, ")");
         g.lineWidth = 0.5 + r() * 2.4;
         for (const dy of [-512, 0, 512]) {
           g.beginPath();
@@ -134,16 +134,54 @@ var __spreadValues = (a, b) => {
       });
       return k;
     };
-    function chanfro(w, h, e) {
+    function chanfro(w, h, e, baixo) {
       const s = new T.Shape();
-      s.moveTo(0, 0);
-      s.lineTo(e, 0);
-      s.lineTo(e, h);
-      s.lineTo(0, h - e);
+      if (baixo) {
+        s.moveTo(0, e);
+        s.lineTo(e, 0);
+        s.lineTo(e, h);
+        s.lineTo(0, h);
+      } else {
+        s.moveTo(0, 0);
+        s.lineTo(e, 0);
+        s.lineTo(e, h);
+        s.lineTo(0, h - e);
+      }
       s.closePath();
       const g = new T.ExtrudeGeometry(s, { depth: w, bevelEnabled: false });
       g.rotateY(-Math.PI / 2);
       g.translate(w, 0, 0);
+      return g;
+    }
+    function juntar(g) {
+      g.updateMatrixWorld(true);
+      const inv = new T.Matrix4().copy(g.matrixWorld).invert(), por = {}, fica = [];
+      g.traverse((o) => {
+        if (o.isMesh) (por[o.material.uuid] = por[o.material.uuid] || { mat: o.material, l: [] }).l.push(o);
+      });
+      Object.values(por).forEach(({ mat, l }) => {
+        const gs = l.map((o) => {
+          const q = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone();
+          q.applyMatrix4(new T.Matrix4().multiplyMatrices(inv, o.matrixWorld));
+          o.geometry.dispose();
+          return q;
+        }), n = gs.reduce((a, q) => a + q.attributes.position.count, 0), b = new T.BufferGeometry();
+        [["position", 3], ["normal", 3], ["uv", 2]].forEach(([k, d]) => {
+          const v = new Float32Array(n * d);
+          let p = 0;
+          gs.forEach((q) => {
+            if (q.attributes[k]) v.set(q.attributes[k].array, p);
+            p += q.attributes.position.count * d;
+          });
+          b.setAttribute(k, new T.BufferAttribute(v, d));
+        });
+        gs.forEach((q) => q.dispose());
+        const m = new T.Mesh(b, mat);
+        m.castShadow = m.receiveShadow = true;
+        fica.push(m);
+      });
+      while (g.children.length) g.remove(g.children[0]);
+      fica.forEach((m) => g.add(m));
       return g;
     }
     function redondo(w, h, r, buraco) {
@@ -193,11 +231,12 @@ var __spreadValues = (a, b) => {
       s.renderOrder = 9;
       return s;
     }
+    let esc = 1;
     function cota(a, b, t, tick) {
       const g = new T.Group(), A = new T.Vector3(...a), B = new T.Vector3(...b), D = new T.Vector3(...tick).multiplyScalar(0.022);
       const pts = [A, B, A.clone().add(D), A.clone().sub(D), B.clone().add(D), B.clone().sub(D)];
       g.add(new T.LineSegments(new T.BufferGeometry().setFromPoints(pts), new T.LineBasicMaterial({ color: "#d8261c" })));
-      const s = texto(t, 0.062);
+      const s = texto(t, 0.062 * esc);
       s.position.copy(A).add(B).multiplyScalar(0.5);
       g.add(s);
       return g;
@@ -232,8 +271,63 @@ var __spreadValues = (a, b) => {
       pisoT.anisotropy = 8;
       return pisoT;
     }
-    function montar(r, p, mats) {
-      ultimo = { r, p, mats };
+    function parede(g, w, R2) {
+      const A = R2.lim.A.v;
+      if (w === "B") {
+        g.rotation.y = -Math.PI / 2;
+        g.position.set(A.xD * K, 0, -R2.lim.B.v.xE * K);
+      }
+      if (w === "C") {
+        g.rotation.y = Math.PI / 2;
+        g.position.set(A.xE * K, 0, R2.lim.C.v.xD * K);
+      }
+      return g;
+    }
+    function cubaEm(g, cx, cz, r, cb, m, mT, topo, topoCx) {
+      const lou = liso("#fbfbf9", { roughness: 0.12 }), h = cb.h, base = cb.t === "apoio" ? topo : cb.t === "semi" ? topo - h * 0.5 : cb.t === "esculpida" ? topo - h : topoCx - h, altC = cb.t === "esculpida" ? h - 2 : h;
+      const mC = cb.t === "esculpida" ? mT : lou, fora = redondo(cb.l * K, cb.p * K, 0.07);
+      fora.holes.push(redondo((cb.l - 26) * K, (cb.p - 26) * K, 0.06, 1));
+      const c = new T.Group(), ral = cil(0.022, 4e-3, metal("inox"));
+      ral.position.y = 0.015;
+      c.add(extr(fora, altC * K, mC), extr(redondo((cb.l - 6) * K, (cb.p - 6) * K, 0.06), 0.012, mC), ral);
+      c.position.set(cx * K, base * K, cz * K);
+      g.add(c);
+      const mt = metal(m.pux.cor), at = (cb.t === "apoio" ? h + 120 : m.kind === "base" ? 260 : 170) * K, z0 = Math.max(35, cz - cb.p / 2 - 35) * K, tr = new T.Group(), c1 = cil(0.012, at, mt), c2 = cil(0.01, 0.15, mt), c3 = cil(0.01, 0.03, mt), c4 = cil(0.02, 0.012, mt);
+      c1.position.y = at / 2;
+      c2.rotation.x = Math.PI / 2;
+      c2.position.set(0, at - 0.01, 0.07);
+      c3.position.set(0, at - 0.025, 0.14);
+      c4.position.y = 6e-3;
+      tr.add(c1, c2, c3, c4);
+      tr.position.set(cx * K, topo * K, z0);
+      g.add(tr);
+    }
+    function placa(x0, x1, D, e, mt, furos) {
+      const s = new T.Shape();
+      s.moveTo(x0 * K, 0);
+      s.lineTo(x1 * K, 0);
+      s.lineTo(x1 * K, -D * K);
+      s.lineTo(x0 * K, -D * K);
+      s.closePath();
+      furos.forEach((f) => s.holes.push(new T.Path(redondo((f.l - 16) * K, (f.p - 16) * K, 0.06, 1).getPoints(12).map((q) => new T.Vector2(q.x + f.x * K, q.y - f.z * K)))));
+      return extr(s, e * K, mt);
+    }
+    function aparelho(g, u) {
+      const t = u.m.vao;
+      if (t === "livre") return;
+      const L = u.L, cx = (v) => (v - 0) * K, aco = liso("#c3c5c6", { roughness: 0.35 }), esc2 = liso("#1d1f20", { roughness: 0.2 }), w = Math.min(L - 20, { geladeira: 830, fogao: 760, lava: 600 }[t]), a = (L - w) / 2;
+      if (t === "geladeira") {
+        g.add(caixa([a, 30, 20, w, 1790, 610], aco, 0, 0), caixa([a, 32, 634, w, 560, 40], aco, 0, 0), caixa([a, 600, 634, w, 1220, 40], aco, 0, 0), caixa([a + 40, 640, 676, 14, 420, 22], esc2, 0, 0), caixa([a + 40, 380, 676, 14, 180, 22], esc2, 0, 0));
+      }
+      if (t === "fogao") {
+        g.add(caixa([a, 60, 20, w, 810, 560], aco, 0, 0), caixa([a, 870, 20, w, 12, 560], esc2, 0, 0), caixa([a + 50, 260, 580, w - 100, 380, 8], esc2, 0, 0), caixa([a + 50, 680, 584, w - 100, 14, 22], aco, 0, 0));
+      }
+      if (t === "lava") {
+        g.add(caixa([a, 60, 20, w, 760, 540], aco, 0, 0), caixa([a, 740, 560, w, 80, 12], esc2, 0, 0), caixa([a, 60, 560, w, 676, 12], aco, 0, 0));
+      }
+    }
+    function montar(R2, p, mats) {
+      ultimo = { R: R2, p, mats };
       if (raiz) {
         scene.remove(raiz);
         limpar(raiz);
@@ -244,153 +338,223 @@ var __spreadValues = (a, b) => {
       scene.add(raiz);
       moveis = [];
       realces = {};
-      const m = p.mov, L = r.L, y0 = r.yBase, mt = (id) => mats.find((x) => x.id === id) || M.MATS[0];
-      const xa = r.folE === null ? -1500 : -r.folE, xb = r.folD === null ? L + 1500 : L + r.folD, alt = Math.min(2700, r.vao.altura || 2500), prof = 2600;
-      const wMat = liso("#e4e2dd", { roughness: 0.95 });
-      const par = (w, h, x, y, z, ry) => {
-        const q = new T.Mesh(new T.PlaneGeometry(w * K, h * K), wMat);
-        q.position.set(x * K, y * K, z * K);
+      const mt = (id) => mats.find((x) => x.id === id) || M.MATS[0], us = R2.us;
+      bb = us.reduce((b, u) => {
+        const c = u.bb;
+        return [Math.min(b[0], c[0]), Math.min(b[1], c[1]), Math.min(b[2], c[2]), Math.max(b[3], c[3]), Math.max(b[4], c[4], u.r ? u.r.topo : 0), Math.max(b[5], c[5])];
+      }, [1e9, 1e9, 1e9, -1e9, -1e9, -1e9]);
+      const A = R2.lim.A.v, xa = A.xE === null ? bb[0] - 1500 : A.xE, xb = A.xD === null ? bb[3] + 1500 : A.xD, alt = Math.min(3200, A.altura || 2500), prof = Math.max(2600, bb[5] + 900), wMat = liso("#e4e2dd", { roughness: 0.95 });
+      const par = (w, x, z, ry) => {
+        const q = new T.Mesh(new T.PlaneGeometry(w * K, alt * K), wMat);
+        q.position.set(x * K, alt / 2 * K, z * K);
         q.rotation.y = ry;
         q.receiveShadow = true;
         raiz.add(q);
       };
-      par(xb - xa, alt, (xa + xb) / 2, alt / 2, 0, 0);
-      if (r.folE !== null) par(prof, alt, xa, alt / 2, prof / 2, Math.PI / 2);
-      if (r.folD !== null) par(prof, alt, xb, alt / 2, prof / 2, -Math.PI / 2);
+      par(xb - xa, (xa + xb) / 2, 0, 0);
+      if (A.xE !== null) par(prof, xa, prof / 2, Math.PI / 2);
+      if (A.xD !== null) par(prof, xb, prof / 2, -Math.PI / 2);
       const pt = piso();
       pt.repeat.set((xb - xa) / 600, prof / 600);
-      const chao = new T.Mesh(new T.PlaneGeometry((xb - xa) * K, prof * K), Mat({ map: pt, roughness: 0.4, envMapIntensity: ENV }));
+      const chao = new T.Mesh(new T.PlaneGeometry((xb - xa) * K, prof * K), chaoMat || (chaoMat = Mat({ map: pt, roughness: 0.4, envMapIntensity: ENV })));
       chao.rotation.x = -Math.PI / 2;
       chao.position.set((xa + xb) / 2 * K, 0, prof / 2 * K);
       chao.receiveShadow = true;
       raiz.add(chao);
-      r.pts.forEach((q) => {
-        const d = cil((q.t === "esgoto" ? 25 : 12) * K, 0.02, q.t === "tomada" ? liso("#fafafa") : liso(q.t === "esgoto" ? "#f4f4f4" : "#8d9194", { metalness: q.t === "esgoto" ? 0 : 0.8 }));
-        d.rotation.x = Math.PI / 2;
-        d.position.set(q.x * K, (q.y + y0) * K, 8e-3);
-        raiz.add(d);
-      });
-      const mv = new T.Group();
-      mv.position.y = y0 * K;
-      raiz.add(mv);
-      const grupos = {};
+      tampoG = new T.Group();
+      tampoG.visible = mostraTampo;
+      raiz.add(tampoG);
+      const fixo = new T.Group();
+      raiz.add(fixo);
       let sem = 1;
-      const grupo = (id) => {
-        if (!grupos[id]) {
-          grupos[id] = new T.Group();
-          mv.add(grupos[id]);
-          moveis.push({ g: grupos[id], tipo: "gav" });
-        }
-        return grupos[id];
-      };
-      r.partes.forEach((q) => {
+      const prox = () => (sem = (sem * 7 + 3) % 97) / 97;
+      const poePeca = (dest, q, off) => {
         var _a;
-        const mat = mdf(mt(q.mat)), off = (sem = (sem * 7 + 3) % 97) / 97;
-        if (q.frente) {
-          const f = q.frente, geo = f.c45 ? chanfro(f.w * K, f.h * K, q.e * K) : new T.BoxGeometry(f.w * K, f.h * K, q.e * K);
-          if (!f.c45) geo.translate(f.w * K / 2, f.h * K / 2, q.e * K / 2);
-          geo.computeVertexNormals();
-          const me = new T.Mesh(veio(geo, m.veioF === "v" ? 1 : 0, off), mat);
-          me.castShadow = me.receiveShadow = true;
-          me.userData.sel = f.sel;
-          const g = new T.Group();
-          g.add(me);
-          puxador(g, f, m, q.e);
-          if (f.lado) {
-            const pv = new T.Group(), hx = f.lado === "E" ? 0 : f.w;
-            pv.position.set((f.x + hx) * K, f.y * K, f.z * K);
-            g.position.set(-hx * K, 0, 0);
-            pv.add(g);
-            mv.add(pv);
-            moveis.push({ g: pv, tipo: "porta", s: f.lado === "E" ? -1 : 1, x: pv.position.x, z: pv.position.z, d: m.frente === "sobre" ? q.e * K : 0 });
-          } else {
-            g.position.set(f.x * K, f.y * K, f.z * K);
-            (f.t === "gaveta" ? grupo(f.id) : mv).add(g);
-          }
-          (realces[f.sel.join("-")] = realces[f.sel.join("-")] || []).push(me);
-          return;
-        }
-        const dest = q.grp ? grupo(q.grp) : mv;
-        if (q.U) {
-          const [x, y, z, w, h, d] = q.box, u = q.U;
-          [[x, y, z, Math.max(1, u.x), h, d], [x + u.x + u.w, y, z, Math.max(1, w - u.x - u.w), h, d], [x + u.x, y, z + u.d, u.w, h, Math.max(1, d - u.d)]].forEach((b) => dest.add(caixa(b, mat, 0, off)));
-          return;
-        }
+        const mat = mdf(mt(q.mat));
         dest.add(caixa(q.box, q.n === "Bandeira" ? naSombra(mat) : mat, (_a = q.eixo) != null ? _a : eixoDe(q.box, q.c), off));
         if (q.fm !== q.mat && q.fita[0]) {
           const [x, y, z, w, h, d] = q.box;
           dest.add(caixa([x, y, z + d, w, h, 0.8], naSombra(mdf(mt(q.fm))), w > h ? 0 : 1, off));
         }
+      };
+      us.forEach((u) => {
+        const w = parede(new T.Group(), u.par, R2), est = new T.Group();
+        est.position.set(u.x * K, 0, 0);
+        const wf = parede(new T.Group(), u.par, R2);
+        wf.add(est);
+        fixo.add(wf);
+        raiz.add(w);
+        if (!u.r) {
+          aparelho(est, u);
+          return;
+        }
+        const r = u.r, m = u.m, y0 = r.yBase, mv = new T.Group(), mf = new T.Group();
+        mv.position.set(u.x * K, y0 * K, 0);
+        w.add(mv);
+        mf.position.y = y0 * K;
+        est.add(mf);
+        r.pts.forEach((q) => {
+          const d = cil((q.t === "esgoto" ? 25 : 12) * K, 0.02, q.t === "tomada" ? liso("#fafafa") : liso(q.t === "esgoto" ? "#f4f4f4" : "#8d9194", { metalness: q.t === "esgoto" ? 0 : 0.8 }));
+          d.rotation.x = Math.PI / 2;
+          d.position.set(q.x * K, (q.y + y0) * K, 8e-3);
+          est.add(d);
+        });
+        const grupos = {}, grupo = (id) => {
+          if (!grupos[id]) {
+            grupos[id] = new T.Group();
+            mv.add(grupos[id]);
+            moveis.push({ g: grupos[id], tipo: "gav", i: grupos[id].userData.pre = new T.Group(), int: /g/.test(id), preso: m.portas === "correr" && /g/.test(id) });
+            grupos[id].add(grupos[id].userData.pre);
+          }
+          return grupos[id];
+        };
+        r.partes.forEach((q) => {
+          const off = prox();
+          if (q.frente) {
+            const f = q.frente, vert = m.veioF === "v" || f.h > 1815, geo = f.c45 ? chanfro(f.w * K, f.h * K, q.e * K, f.pega === "base") : new T.BoxGeometry(f.w * K, f.h * K, q.e * K);
+            if (!f.c45) geo.translate(f.w * K / 2, f.h * K / 2, q.e * K / 2);
+            geo.computeVertexNormals();
+            const me = new T.Mesh(veio(geo, vert ? 1 : 0, off), mdf(mt(q.mat)));
+            me.castShadow = me.receiveShadow = true;
+            me.userData.sel = [u.i, ...f.sel];
+            const g = new T.Group(), pg = new T.Group();
+            puxador(pg, f, m, q.e);
+            g.add(me);
+            if (pg.children.length) g.add(juntar(pg));
+            if (f.lado) {
+              const pv = new T.Group(), hx = f.lado === "E" ? 0 : f.w;
+              pv.position.set((f.x + hx) * K, f.y * K, f.z * K);
+              g.position.set(-hx * K, 0, 0);
+              pv.add(g);
+              mv.add(pv);
+              moveis.push({ g: pv, tipo: "porta", s: f.lado === "E" ? -1 : 1, x: pv.position.x, z: pv.position.z, d: m.frente === "sobre" ? q.e * K : 0 });
+            } else if (f.bas) {
+              const pv = new T.Group();
+              pv.position.set(f.x * K, (f.y + f.h) * K, f.z * K);
+              g.position.set(0, -f.h * K, 0);
+              pv.add(g);
+              mv.add(pv);
+              moveis.push({ g: pv, tipo: "basc" });
+            } else {
+              g.position.set(f.x * K, f.y * K, f.z * K);
+              (f.t === "gaveta" ? grupo(f.id) : mv).add(g);
+              if (f.desl && !(f.id !== "corr0")) moveis.push({ g, tipo: "corr", x: g.position.x, dx: f.desl * K });
+            }
+            const k = u.i + ":" + f.sel.join("-");
+            (realces[k] = realces[k] || []).push(me);
+            return;
+          }
+          const dest = q.grp ? grupo(q.grp).userData.pre : mf;
+          if (q.U) {
+            const [x, y, z, w2, h, d] = q.box, U = q.U, mat = mdf(mt(q.mat));
+            [[x, y, z, Math.max(1, U.x), h, d], [x + U.x + U.w, y, z, Math.max(1, w2 - U.x - U.w), h, d], [x + U.x, y, z + U.d, U.w, h, Math.max(1, d - U.d)]].forEach((b) => dest.add(caixa(b, mat, 0, off)));
+            return;
+          }
+          poePeca(dest, q, off);
+        });
+        r.varoes.forEach((v) => {
+          const c = cil(0.0125, v.w * K, metal("inox"));
+          c.rotation.z = Math.PI / 2;
+          c.position.set((v.x + v.w / 2) * K, v.y * K, v.z * K);
+          mf.add(c);
+        });
+        if (!r.susp) for (let i = 0, n = 1 + Math.ceil(r.L / 700); i < n; i++) for (const z of [60, r.pc - (m.kind === "gab" ? 60 : 110)]) {
+          const c = cil(0.018, y0 * K, metal(m.kind === "gab" ? m.pux.cor : "preto"));
+          c.position.set((50 + (r.L - 100) * i / (n - 1)) * K, y0 * K / 2, z * K);
+          est.add(c);
+        }
+        r.cols.forEach((c) => {
+          let yt = r.A;
+          c.c.itens.forEach((it) => {
+            const h = M.num(it.h) ? it.h : (r.A - M.soma(c.c.itens.filter((q) => M.num(q.h)).map((q) => q.h))) / Math.max(1, c.c.itens.filter((q) => !M.num(q.h)).length);
+            if (it.t === "forno" || it.t === "micro") {
+              const x = c.x + r.tE, a = [x + 4, yt - h + 12, 60, c.w - 8, h - 24, r.pc - 62], esc2 = liso("#1b1d1e", { roughness: 0.15 }), aco = liso("#c3c5c6", { roughness: 0.35 });
+              mf.add(caixa(a, aco, 0, 0), caixa([a[0] + 18, a[1] + 18, r.pc - 2, a[3] - 36, a[4] - (it.t === "forno" ? 110 : 36), 6], esc2, 0, 0));
+              if (it.t === "forno") mf.add(caixa([a[0] + 40, a[1] + a[4] - 74, r.pc + 14, a[3] - 80, 12, 14], aco, 0, 0));
+            }
+            yt -= h;
+          });
+        });
+        if (m.kind === "gab") {
+          const tp = m.tampo, cb = m.cuba, mT = liso((M.TAMPOS.find((t2) => t2.id === tp.cor) || M.TAMPOS[0]).cor, { roughness: 0.22 }), g = new T.Group(), gw = parede(new T.Group(), u.par, R2), bE = r.folE === null ? tp.bal : Math.min(tp.bal, Math.max(0, r.folE)), bD = r.folD === null ? tp.bal : Math.min(tp.bal, Math.max(0, r.folD)), cu = r.cuba;
+          g.position.set(u.x * K, y0 * K, 0);
+          gw.add(g);
+          tampoG.add(gw);
+          const t = placa(-bE, r.L + bD, r.P + tp.bf, tp.e, mT, cu.tem && cb.t !== "apoio" ? [{ x: cu.x, z: cu.z, l: cb.l, p: cb.p }] : []);
+          t.position.y = r.A * K;
+          g.add(t);
+          if (cu.tem) cubaEm(g, cu.x, cu.z, r, cb, m, mT, r.A + tp.e, r.A);
+        }
       });
-      if (m.mont === "pes") for (let i = 0, n = 1 + Math.ceil(L / 700); i < n; i++) for (const z of [60, r.pc - 60]) {
-        const c = cil(0.018, y0 * K, metal(m.pux.cor));
-        c.position.set((50 + (L - 100) * i / (n - 1)) * K, -y0 * K / 2, z * K);
-        mv.add(c);
-      }
-      const tp = m.tampo, cb = m.cuba, corT = (M.TAMPOS.find((t) => t.id === tp.cor) || M.TAMPOS[0]).cor, mT = liso(corT, { roughness: 0.22 }), lou = liso("#fbfbf9", { roughness: 0.12 });
-      const bE = r.folE === null ? tp.bal : Math.min(tp.bal, Math.max(0, r.folE)), bD = r.folD === null ? tp.bal : Math.min(tp.bal, Math.max(0, r.folD));
-      const W = L + bE + bD, D = r.P + tp.bf, sh = new T.Shape();
-      sh.moveTo(-bE * K, 0);
-      sh.lineTo((L + bD) * K, 0);
-      sh.lineTo((L + bD) * K, -D * K);
-      sh.lineTo(-bE * K, -D * K);
-      sh.closePath();
-      const cu = r.cuba, furo = cu.tem && cb.t !== "apoio";
-      if (furo) {
-        const h = redondo((cb.l - 16) * K, (cb.p - 16) * K, 0.06, 1), pts = h.getPoints(12).map((q) => new T.Vector2(q.x + cu.x * K, q.y - cu.z * K));
-        sh.holes.push(new T.Path(pts));
-      }
-      const tam2 = extr(sh, tp.e * K, mT);
-      tam2.position.y = r.A * K;
-      tampoG = new T.Group();
-      tampoG.visible = mostraTampo;
-      mv.add(tampoG);
-      tampoG.add(tam2);
-      const topo = r.A + tp.e;
-      if (cu.tem) {
-        const h = cb.h, base = cb.t === "apoio" ? topo : cb.t === "semi" ? topo - h * 0.5 : cb.t === "esculpida" ? topo - h : r.A - h, altC = cb.t === "semi" || cb.t === "apoio" || cb.t === "embutida" ? h : h - 2;
-        const mC = cb.t === "esculpida" ? mT : lou, fora = redondo(cb.l * K, cb.p * K, 0.07), dent = redondo((cb.l - 26) * K, (cb.p - 26) * K, 0.06, 1);
-        fora.holes.push(dent);
-        const g = new T.Group(), anel = extr(fora, altC * K, mC), fun = extr(redondo((cb.l - 6) * K, (cb.p - 6) * K, 0.06), 0.012, mC), ral = cil(0.022, 4e-3, metal("inox"));
-        ral.position.y = 0.015;
-        g.add(anel, fun, ral);
-        g.position.set(cu.x * K, base * K, cu.z * K);
-        tampoG.add(g);
-        const mt2 = metal(m.pux.cor === "dourado" ? "dourado" : m.pux.cor), at = (cb.t === "apoio" ? h + 120 : 170) * K, z0 = Math.max(35, cu.z - cb.p / 2 - 35) * K, tr = new T.Group(), c1 = cil(0.012, at, mt2), c2 = cil(0.01, 0.15, mt2), c3 = cil(0.01, 0.03, mt2), c4 = cil(0.02, 0.012, mt2);
-        c1.position.y = at / 2;
-        c2.rotation.x = Math.PI / 2;
-        c2.position.set(0, at - 0.01, 0.07);
-        c3.position.set(0, at - 0.025, 0.14);
-        c4.position.y = 6e-3;
-        tr.add(c1, c2, c3, c4);
-        tr.position.set(cu.x * K, topo * K, z0);
-        tampoG.add(tr);
-      }
-      if (p.opc.espelho) {
-        const w = Math.min(L, 1200), h = 800, e = new T.Mesh(new T.BoxGeometry(w * K, h * K, 6e-3), liso("#cfd6d8", { metalness: 1, roughness: 0.04 }));
-        e.position.set(L / 2 * K, (r.topo + 250 + h / 2) * K, 6e-3);
+      R2.extras.forEach((q) => {
+        const w = parede(new T.Group(), q.par, R2);
+        fixo.add(w);
+        w.add(caixa(q.box, mdf(mt(q.mat)), q.k === "rod" ? 0 : 1, prox()));
+      });
+      R2.tampos.forEach((t) => {
+        const w = parede(new T.Group(), t.par, R2), mT = liso((M.TAMPOS.find((q) => q.id === t.cor) || M.TAMPOS[0]).cor, { roughness: 0.22 }), pl = placa(t.x0, t.x1, t.P, t.e, mT, t.cubas.map((c) => ({ x: c.x, z: c.z, l: c.cb.l, p: c.cb.p })));
+        pl.position.y = t.y * K;
+        tampoG.add(w);
+        w.add(pl);
+        t.cubas.forEach((c) => cubaEm(w, c.x, c.z, null, c.cb, c.m, mT, t.y + t.e, t.y));
+        t.cooks.forEach((c) => {
+          w.add(caixa([c.x - c.w / 2, t.y + t.e, t.P / 2 - 250, c.w, 6, 500], liso("#141516", { roughness: 0.1 }), 0, 0));
+          [[-0.25, -0.24], [0.25, -0.24], [-0.25, 0.24], [0.25, 0.24]].forEach(([a, b]) => {
+            const f = cil(0.055, 0.012, metal("preto"));
+            f.position.set((c.x + a * c.w) * K, (t.y + t.e + 12) * K, (t.P / 2 + b * 500) * K);
+            w.add(f);
+          });
+        });
+      });
+      juntar(fixo);
+      juntar(tampoG);
+      moveis.forEach((o) => {
+        if (o.i) juntar(o.i);
+      });
+      if (p.opc.espelho && us[0].r) {
+        const u = us[0], w = Math.min(u.L, 1200), h = 800, e = new T.Mesh(new T.BoxGeometry(w * K, h * K, 6e-3), liso("#cfd6d8", { metalness: 1, roughness: 0.04 }));
+        e.position.set((u.x + u.L / 2) * K, (u.r.topo + 250 + h / 2) * K, 6e-3);
         raiz.add(e);
       }
-      cotasG = new T.Group();
-      cotasG.visible = mostraCotas;
-      raiz.add(cotasG);
-      const zf = (r.P + 40) * K, X = L * K;
-      cotasG.add(
-        cota([0, y0 * K - 0.07, zf], [X, y0 * K - 0.07, zf], "".concat(L), [0, 1, 0]),
-        cota([-0.07, y0 * K, zf], [-0.07, (y0 + r.A) * K, zf], "".concat(r.A), [1, 0, 0]),
-        cota([X + 0.07, 0, zf], [X + 0.07, r.topo * K, zf], "".concat(Math.round(r.topo)), [1, 0, 0]),
-        cota([X + 0.03, r.topo * K + 0.03, 0], [X + 0.03, r.topo * K + 0.03, r.P * K], "".concat(r.P), [1, 0, 0])
-      );
-      sol.position.set((L / 2 - 900) * K, 2.6, 2.6);
-      sol.target.position.set(L / 2 * K, 0.5, 0.1);
+      lados = [R2.ws.includes("C") || A.xE !== null && bb[0] - A.xE < 200, R2.ws.includes("B") || A.xD !== null && A.xD - bb[3] < 200, R2.ws.length];
+      fazCotas();
+      const cx = (bb[0] + bb[3]) / 2 * K, larg = Math.max(2, (bb[3] - bb[0]) * K * 0.75 + 1, bb[5] * K);
+      Object.assign(sol.shadow.camera, { left: -larg, right: larg, top: larg + 0.4, bottom: -larg, far: 9 + larg });
+      sol.shadow.camera.updateProjectionMatrix();
+      sol.position.set(cx - 0.9, 2.7, bb[5] * K / 2 + 2.4);
+      sol.target.position.set(cx, 0.5, bb[5] * K * 0.2);
+      if (R2.ws.length === 3) {
+        sol.position.x = cx - 0.3;
+      }
       posicionar();
       realcar(selId);
       if (!enquadrado) enquadrar();
       sujo = 3;
     }
+    function fazCotas() {
+      if (cotasG) {
+        cotasG.parent && cotasG.parent.remove(cotasG);
+        limpar(cotasG);
+      }
+      const { R: R2 } = ultimo, u = R2.us[selU] || R2.us[0];
+      cotasG = new T.Group();
+      cotasG.visible = mostraCotas;
+      raiz.add(cotasG);
+      if (!u) return;
+      esc = Math.max(1, Math.max(bb[3] - bb[0], bb[4] - bb[1], bb[5]) / 1150);
+      const w = parede(new T.Group(), u.par, R2), g = new T.Group();
+      g.position.x = u.x * K;
+      w.add(g);
+      cotasG.add(w);
+      const zf = (u.P + 40) * K, X = u.L * K, y0 = u.y * K, y1 = (u.y + u.A) * K, topo = u.r ? u.r.topo : u.A, so = R2.us.length === 1, dx = so ? 0.07 : -0.05;
+      const yl = y0 > 0.09 ? y0 - 0.07 : y0 + 0.03;
+      g.add(cota([0, yl, zf], [X, yl, zf], "".concat(u.L), [0, 1, 0]), cota([-dx, y0, zf], [-dx, y1, zf], "".concat(u.A), [1, 0, 0]));
+      if (so) g.add(cota([X + 0.07, 0, zf], [X + 0.07, topo * K, zf], "".concat(Math.round(topo)), [1, 0, 0]));
+      g.add(cota([X + (so ? 0.03 : -0.03), topo * K + 0.03, 0], [X + (so ? 0.03 : -0.03), topo * K + 0.03, u.P * K], "".concat(u.P), [1, 0, 0]));
+    }
     function puxador(g, f, m, ef) {
       if (!f.px) return;
-      const mt = metal(m.pux.cor), W = f.w * K, H = f.h * K, z = ef * K;
+      const mt = metal(m.pux.cor), W = f.w * K, H = f.h * K, z = ef * K, ab = f.lado === "E" ? W - 0.04 : 0.04;
       if (f.px === "sob") {
         const c = m.pux.mod * K, b = new T.Group(), bar = cil(5e-3, c + 0.024, mt);
         b.add(bar);
@@ -400,18 +564,32 @@ var __spreadValues = (a, b) => {
           q.position.set(0, s * c / 2, -0.014);
           b.add(q);
         }
-        if (f.lado) b.position.set(f.lado === "E" ? W - 0.04 : 0.04, H - 0.06 - c / 2, z + 0.028);
+        if (f.lado) b.position.set(ab, f.pega === "meio" ? Math.max(0.1 + c / 2, Math.min(H - 0.1, 0.95 - f.y * K)) : f.pega === "base" ? 0.06 + c / 2 : H - 0.06 - c / 2, z + 0.028);
         else {
           b.rotation.z = Math.PI / 2;
-          b.position.set(W / 2, m.pux.pos === "centro" ? H / 2 : H - 0.05, z + 0.028);
+          b.position.set(W / 2, f.bas ? 0.05 : m.pux.pos === "centro" ? H / 2 : H - 0.05, z + 0.028);
         }
         g.add(b);
       } else if (f.px === "perf") {
-        const a = new T.Mesh(new T.BoxGeometry(W, 3e-3, z + 0.016), mt), b = new T.Mesh(new T.BoxGeometry(W, 0.014, 2e-3), mt);
-        a.position.set(W / 2, H + 15e-4, (z + 0.016) / 2);
-        b.position.set(W / 2, H - 5e-3, z + 0.015);
-        a.castShadow = b.castShadow = true;
-        g.add(a, b);
+        const barra = (w, h, d, x, y, zz) => {
+          const a = new T.Mesh(new T.BoxGeometry(w, h, d), mt);
+          a.position.set(x, y, zz);
+          a.castShadow = true;
+          g.add(a);
+        };
+        if (f.pega === "meio") {
+          const x = f.lado === "E" ? W + 15e-4 : -15e-4;
+          barra(3e-3, H, z + 0.016, x, H / 2, (z + 0.016) / 2);
+          barra(0.014, H, 2e-3, f.lado === "E" ? W - 5e-3 : 5e-3, H / 2, z + 0.015);
+        } else {
+          const y = f.pega === "base" ? -15e-4 : H + 15e-4;
+          barra(W, 3e-3, z + 0.016, W / 2, y, (z + 0.016) / 2);
+          barra(W, 0.014, 2e-3, W / 2, f.pega === "base" ? 5e-3 : H - 5e-3, z + 0.015);
+        }
+      } else if (f.px === "cava") {
+        const a = new T.Mesh(new T.BoxGeometry(0.03, 0.18, 4e-3), mt);
+        a.position.set(f.x < 5 ? 0.05 : W - 0.05, Math.min(H - 0.15, 0.95), z + 1e-3);
+        g.add(a);
       }
     }
     function posicionar() {
@@ -423,15 +601,30 @@ var __spreadValues = (a, b) => {
           o.g.rotation.y = o.s * k * 1.66;
           o.g.position.x = o.x - o.s * k * (o.d + 3e-3);
           o.g.position.z = o.z + k * o.d;
-        } else o.g.position.z = k * 0.3;
+        } else if (o.tipo === "basc") o.g.rotation.x = -k * 1.5;
+        else if (o.tipo === "corr") o.g.position.x = o.x + k * o.dx;
+        else o.g.position.z = k * (o.preso ? 0 : o.int ? 0.18 : 0.3);
       });
     }
     function enquadrar() {
-      if (!ultimo) return;
-      const { r } = ultimo, w = r.L * K, a = cam.aspect, h = r.topo * K;
-      const d = Math.max((w + 0.75) / a, h + 0.35) / (2 * Math.tan(cam.fov * Math.PI / 360)) + r.P * K;
-      ctl.target.set(w / 2, h * 0.54, r.P * K / 2);
-      cam.position.set(w / 2 + (r.folD !== null && r.folD < 200 ? -0.32 : 0.38) * d, h * 0.54 + d * 0.3, r.P * K / 2 + d * 0.9);
+      if (!ultimo || !bb) return;
+      const c = new T.Vector3((bb[0] + bb[3]) / 2 * K, (bb[1] + bb[4]) / 2 * K, (bb[2] + bb[5]) / 2 * K), n = lados[2], so = n === 1;
+      const dir = new T.Vector3(n === 3 ? 0.1 : n > 1 ? lados[1] && !ultimo.R.ws.includes("C") ? -1.15 : 1.15 : lados[1] && !lados[0] ? -0.36 : 0.4, n === 2 ? 0.7 : n === 3 ? 0.55 : 0.32, 1).normalize(), pts = [];
+      [bb[0] * K - 0.1, bb[3] * K + 0.12].forEach((x) => [so && ultimo.R.us.length === 1 ? Math.max(0, bb[1] * K - 0.1) : bb[1] * K, bb[4] * K + (tampoG && so && bb[4] < 1200 ? 0.22 : 0.06)].forEach((y) => [bb[2] * K, bb[5] * K + 0.05].forEach((z) => pts.push(new T.Vector3(x, y, z)))));
+      const tg = Math.tan(cam.fov * Math.PI / 360);
+      let d = 3;
+      for (let k = 0; k < 14; k++) {
+        cam.position.copy(c).addScaledVector(dir, d);
+        cam.lookAt(c);
+        cam.updateMatrixWorld(true);
+        const v = pts.map((q) => q.clone().project(cam)), xs = v.map((q) => q.x), ys = v.map((q) => q.y), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+        const e = cam.matrixWorld.elements;
+        c.addScaledVector(new T.Vector3(e[0], e[1], e[2]), (x0 + x1) / 2 * d * tg * cam.aspect).addScaledVector(new T.Vector3(e[4], e[5], e[6]), ((y0 + y1) / 2 - 0.06) * d * tg);
+        d = Math.max(0.9, Math.min(18, d * Math.max((x1 - x0) / 1.84, (y1 - y0) / 1.66)));
+      }
+      cam.position.copy(c).addScaledVector(dir, d);
+      ctl.target.copy(c);
+      ctl.maxDistance = Math.max(7, d * 1.8);
       enquadrado = true;
       sujo = 3;
       ctl.update();
@@ -502,6 +695,16 @@ var __spreadValues = (a, b) => {
     });
     return {
       montar,
+      reenquadrar: () => {
+        enquadrado = false;
+      },
+      selecionar: (i) => {
+        if (selU !== i) {
+          selU = i;
+          if (ultimo) fazCotas();
+          sujo = 2;
+        }
+      },
       enquadrar,
       realcar,
       tam,
