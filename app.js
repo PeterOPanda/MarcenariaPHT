@@ -180,12 +180,12 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
     });
   }, telaLista2 = function() {
     const l = Object.values(projs).sort((a, b) => b.alt - a.alt);
-    $("tela").innerHTML = l.length ? '<div class="lin sep"><h1>Projetos</h1><div class="lin"><button data-a="precos">Cadastro de preços</button><button class="pri" data-a="novo">Novo projeto</button></div></div><div style="margin-top:14px">'.concat(l.map((p) => '<div class="proj"><button data-abre="'.concat(esc(p.id), '"><strong>').concat(esc(p.nome), '</strong><span class="leve pq">').concat(esc(p.cliente || "Sem cliente"), " · ").concat(AMB[p.amb], " · ").concat(resumo(p), '</span></button><button class="ico" data-menu="').concat(esc(p.id), '" aria-label="Opções de ').concat(esc(p.nome), '"><svg viewBox="0 0 24 24"><path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3.4"/></svg></button></div>')).join(""), '</div><div class="pil sec"><h2>Exemplos prontos</h2>').concat(exemplos, "</div>").concat(rodape()) : '<div class="vazio">'.concat(desenhoVazio, '<h1>Comece pela medição do ambiente</h1><p>Anote as distâncias a partir da cruz do laser, anexe uma foto e monte banheiro, cozinha ou guarda-roupa em 3D. As peças, o corte e o custo saem do mesmo projeto.</p><div class="lin"><button class="pri" data-a="novo">Novo projeto</button><button class="txt" data-a="precos">Cadastro de preços</button></div><h2>Exemplos prontos</h2>').concat(exemplos).concat(rodape(), "</div>");
+    $("tela").innerHTML = l.length ? '<div class="lin sep"><h1>Projetos</h1><div class="lin"><button data-a="precos">Cadastro de preços</button><button class="pri" data-a="novo">Novo projeto</button></div></div><div style="margin-top:14px">'.concat(l.map((p) => '<div class="proj"><button data-abre="'.concat(esc(p.id), '"><strong>').concat(esc(p.nome), '</strong><span class="leve pq">').concat(esc(p.cliente || "Sem cliente"), " · ").concat(AMB[p.amb], " · ").concat(resumo(p), '</span></button><button class="ico" data-menu="').concat(esc(p.id), '" aria-label="Opções de ').concat(esc(p.nome), '"><svg viewBox="0 0 24 24"><path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3.4"/></svg></button></div>')).join(""), '</div><div class="pil sec"><h2>Exemplos prontos</h2>').concat(exemplos, "</div>").concat(rodape()) : '<div class="vazio">'.concat(desenhoVazio, '<h1>Comece pela medição do ambiente</h1><p>Anote as distâncias a partir da cruz do laser, se quiser anexe uma foto, e monte banheiro, cozinha ou guarda-roupa em 3D. As peças, o corte e o custo saem do mesmo projeto.</p><div class="lin"><button class="pri" data-a="novo">Novo projeto</button><button class="txt" data-a="precos">Cadastro de preços</button></div><h2>Exemplos prontos</h2>').concat(exemplos).concat(rodape(), "</div>");
   }, telaMedir2 = function() {
     const ws = M.paredes(P);
     if (!ws.includes(wM)) wM = "A";
     const m = medW(), fotos = P.med.fotos, cE = wM === "B" || wM === "A" && ws.includes("C"), cD = wM === "C" || wM === "A" && ws.includes("B"), ent = (k, i, r) => '<input id="m-'.concat(k, "-").concat(i, '" data-b="med.').concat(k, ".").concat(i, '" data-t="n" inputmode="decimal" autocomplete="off" placeholder=" " aria-label="').concat(r, " ").concat(i + 1, '" value="').concat(mostra(m[k][i]), '">'), lin = (k, r) => m[k].map((_, i) => ent(k, i, r)).join("");
-    $("tela").innerHTML = '<div class="pil"><div class="lin sep"><h1>Medição</h1><div style="width:210px">'.concat(seg("Pontos por lado", "med.n", [[3, "3"], [5, "5"]]), "</div></div>\n  ").concat(ws.length > 1 ? '<div class="seg" role="group" aria-label="Parede">'.concat(ws.map((w) => '<button data-parede="'.concat(w, '" aria-pressed="').concat(w === wM, '">Parede ').concat(M.PAREDE[w].toLowerCase()).concat(M.faltas(__spreadProps(__spreadValues({}, P[M.CHMED[w]]), { fotos: [1] })).length ? "" : " ✓", "</button>")).join(""), "</div>") : "", '\n  <p class="leve">Projete a cruz na parede ').concat(ws.length > 1 ? M.PAREDE[wM].toLowerCase() + ", olhando de frente para ela" : "do fundo", '. Meça em milímetros da linha vermelha até cada superfície, da esquerda para a direita e de cima para baixo.</p>\n  <div class="quadro"><div class="h">').concat(lin("teto", "Até o teto, ponto"), '</div><div class="v">').concat(m.pe ? lin("esq", "Até a parede esquerda, altura") : '<span class="livre">Lado livre</span>', '</div><svg id="dia"></svg><div class="v">').concat(m.pd ? lin("dir", "Até a parede direita, altura") : '<span class="livre">Lado livre</span>', '</div><div class="h">').concat(lin("piso", "Até o piso, ponto"), '</div></div>\n  <div class="lin">').concat(cE ? '<span class="leve">À esquerda fica o canto com a outra parede.</span>' : tick("Tem parede à esquerda", "med.pe")).concat(cD ? '<span class="leve">À direita fica o canto com a outra parede.</span>' : tick("Tem parede à direita", "med.pd"), '</div>\n  <div id="res"></div>\n  <h2>Fotos do espaço</h2><p class="leve">Pelo menos uma foto é obrigatória. Tire uma com a cruz do laser ligada para registrar o eixo das medidas.</p>\n  <div class="fotos">').concat(fotos.map((f) => '<button class="foto" data-verfoto="'.concat(esc(f.id), '"><img data-foto="').concat(esc(f.id), '" alt="Foto: ').concat(esc(f.l), '"><span>').concat(esc(f.l)).concat(f.marcas.length ? " · ".concat(f.marcas.length, " ").concat(f.marcas.length > 1 ? "marcações" : "marcação") : "", "</span></button>")).join(""), '<label class="add">').concat(fotos.length ? "Adicionar foto" : "Tirar ou anexar foto", '<input id="arq" type="file" accept="image/*" multiple></label></div>\n  <h2>Pontos na parede</h2><p class="leve">Esgoto, água, registros e tomadas, medidos a partir da mesma cruz.</p>\n  <div>').concat(m.pts.map((q, i) => '<div class="pt">'.concat(escolha("Tipo", "med.pts.".concat(i, ".t"), Object.entries(M.PONTOS))).concat(campo("Observação", "med.pts.".concat(i, ".o"), { t: "s" }), '<button class="ico perigo" data-tira="med.pts.').concat(i, '" aria-label="Remover ponto"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>\n   <div class="par">').concat(campo("Da vertical", "med.pts.".concat(i, ".x"))).concat(escolha("&nbsp;", "med.pts.".concat(i, ".sx"), [["e", "à esquerda"], ["d", "à direita"]]), '</div><div class="par">').concat(campo("Da horizontal", "med.pts.".concat(i, ".y"))).concat(escolha("&nbsp;", "med.pts.".concat(i, ".sy"), [["b", "abaixo"], ["c", "acima"]]), "</div></div>")).join(""), '</div>\n  <div><button data-a="ponto">Adicionar ponto</button></div>\n  <div class="sec g2 duas"><div class="pil"><h2>Fundo</h2><p class="leve pq">Gire o laser até a linha correr paralela à parede e meça da linha até o fundo em 9 pontos. Mostra barriga e desaprumo.</p><div class="g3">').concat(lin("fundo", "Fundo, ponto"), '</div></div>\n  <div class="pil"><h2>Esquadro dos cantos</h2><p class="leve pq">Marque 600 mm na parede do fundo e 800 mm na lateral. Se a diagonal der 1.000 mm, o canto tem 90°.</p>\n  ').concat([["pe", "qe", "Canto esquerdo"], ["pd", "qd", "Canto direito"]].filter((c) => m[c[0]]).map(([, k, r]) => '<div><h3 style="margin-bottom:6px">'.concat(r, '</h3><div class="g3">').concat(campo("Fundo", "med.".concat(k, ".a"))).concat(campo("Lateral", "med.".concat(k, ".b"))).concat(campo("Diagonal", "med.".concat(k, ".d")), "</div></div>")).join(""), '</div></div>\n  <label class="c sec">Observações (box, abertura da porta, rodapé)<textarea id="f-obs" rows="3" data-b="med.obs" data-t="s">').concat(esc(m.obs), '</textarea></label><div id="fim"></div></div>');
+    $("tela").innerHTML = '<div class="pil"><div class="lin sep"><h1>Medição</h1><div style="width:210px">'.concat(seg("Pontos por lado", "med.n", [[3, "3"], [5, "5"]]), "</div></div>\n  ").concat(ws.length > 1 ? '<div class="seg" role="group" aria-label="Parede">'.concat(ws.map((w) => '<button data-parede="'.concat(w, '" aria-pressed="').concat(w === wM, '">Parede ').concat(M.PAREDE[w].toLowerCase()).concat(M.faltas(__spreadProps(__spreadValues({}, P[M.CHMED[w]]), { fotos: [1] })).length ? "" : " ✓", "</button>")).join(""), "</div>") : "", '\n  <p class="leve">Projete a cruz na parede ').concat(ws.length > 1 ? M.PAREDE[wM].toLowerCase() + ", olhando de frente para ela" : "do fundo", '. Meça em milímetros da linha vermelha até cada superfície, da esquerda para a direita e de cima para baixo.</p>\n  <div class="quadro"><div class="h">').concat(lin("teto", "Até o teto, ponto"), '</div><div class="v">').concat(m.pe ? lin("esq", "Até a parede esquerda, altura") : '<span class="livre">Lado livre</span>', '</div><svg id="dia"></svg><div class="v">').concat(m.pd ? lin("dir", "Até a parede direita, altura") : '<span class="livre">Lado livre</span>', '</div><div class="h">').concat(lin("piso", "Até o piso, ponto"), '</div></div>\n  <div class="lin">').concat(cE ? '<span class="leve">À esquerda fica o canto com a outra parede.</span>' : tick("Tem parede à esquerda", "med.pe")).concat(cD ? '<span class="leve">À direita fica o canto com a outra parede.</span>' : tick("Tem parede à direita", "med.pd"), '</div>\n  <div id="res"></div>\n  <h2>Fotos do espaço</h2><p class="leve">Opcional. Uma foto com a cruz do laser ligada ajuda a conferir as medidas depois.</p>\n  <div class="fotos">').concat(fotos.map((f) => '<button class="foto" data-verfoto="'.concat(esc(f.id), '"><img data-foto="').concat(esc(f.id), '" alt="Foto: ').concat(esc(f.l), '"><span>').concat(esc(f.l)).concat(f.marcas.length ? " · ".concat(f.marcas.length, " ").concat(f.marcas.length > 1 ? "marcações" : "marcação") : "", "</span></button>")).join(""), '<label class="add">').concat(fotos.length ? "Adicionar foto" : "Tirar ou anexar foto", '<input id="arq" type="file" accept="image/*" multiple></label></div>\n  <h2>Pontos na parede</h2><p class="leve">Esgoto, água, registros e tomadas, medidos a partir da mesma cruz.</p>\n  <div>').concat(m.pts.map((q, i) => '<div class="pt">'.concat(escolha("Tipo", "med.pts.".concat(i, ".t"), Object.entries(M.PONTOS))).concat(campo("Observação", "med.pts.".concat(i, ".o"), { t: "s" }), '<button class="ico perigo" data-tira="med.pts.').concat(i, '" aria-label="Remover ponto"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>\n   <div class="par">').concat(campo("Da vertical", "med.pts.".concat(i, ".x"))).concat(escolha("&nbsp;", "med.pts.".concat(i, ".sx"), [["e", "à esquerda"], ["d", "à direita"]]), '</div><div class="par">').concat(campo("Da horizontal", "med.pts.".concat(i, ".y"))).concat(escolha("&nbsp;", "med.pts.".concat(i, ".sy"), [["b", "abaixo"], ["c", "acima"]]), "</div></div>")).join(""), '</div>\n  <div><button data-a="ponto">Adicionar ponto</button></div>\n  <div class="sec g2 duas"><div class="pil"><h2>Fundo</h2><p class="leve pq">Gire o laser até a linha correr paralela à parede e meça da linha até o fundo em 9 pontos. Mostra barriga e desaprumo.</p><div class="g3">').concat(lin("fundo", "Fundo, ponto"), '</div></div>\n  <div class="pil"><h2>Esquadro dos cantos</h2><p class="leve pq">Marque 600 mm na parede do fundo e 800 mm na lateral. Se a diagonal der 1.000 mm, o canto tem 90°.</p>\n  ').concat([["pe", "qe", "Canto esquerdo"], ["pd", "qd", "Canto direito"]].filter((c) => m[c[0]]).map(([, k, r]) => '<div><h3 style="margin-bottom:6px">'.concat(r, '</h3><div class="g3">').concat(campo("Fundo", "med.".concat(k, ".a"))).concat(campo("Lateral", "med.".concat(k, ".b"))).concat(campo("Diagonal", "med.".concat(k, ".d")), "</div></div>")).join(""), '</div></div>\n  <label class="c sec">Observações (box, abertura da porta, rodapé)<textarea id="f-obs" rows="3" data-b="med.obs" data-t="s">').concat(esc(m.obs), '</textarea></label><div id="fim"></div></div>');
     mostraFotos2($("tela"));
     saiMedir2();
   }, saiMedir2 = function() {
@@ -767,44 +767,63 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
     }
     return 1;
   }
+  const abreImg = (src) => new Promise((ok, no) => {
+    const im = new Image();
+    im.onload = () => im.naturalWidth ? ok(im) : no(new Error("imagem vazia"));
+    im.onerror = () => no(new Error("formato não reconhecido"));
+    im.src = src;
+  });
   async function reduz(file) {
     const u = URL.createObjectURL(file);
+    let im;
     try {
-      const im = new Image();
-      im.src = u;
-      await im.decode();
-      const k = Math.min(1, 1600 / Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement("canvas"), o = await orienta(file), w = Math.round(im.naturalWidth * k), h = Math.round(im.naturalHeight * k), g = c.getContext("2d");
-      c.width = o > 4 ? h : w;
-      c.height = o > 4 ? w : h;
-      if (o === 3) g.transform(-1, 0, 0, -1, w, h);
-      if (o === 6) g.transform(0, 1, -1, 0, h, 0);
-      if (o === 8) g.transform(0, -1, 1, 0, 0, w);
-      g.drawImage(im, 0, 0, w, h);
-      return await new Promise((ok) => c.toBlob(ok, "image/jpeg", 0.8));
+      im = await abreImg(u);
+    } catch (e) {
+      im = await abreImg(await lerUrl(file));
+    }
+    try {
+      const o = await orienta(file);
+      for (const lado of [1600, 1024]) {
+        const k = Math.min(1, lado / Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement("canvas"), w = Math.round(im.naturalWidth * k), h = Math.round(im.naturalHeight * k), g = c.getContext("2d");
+        if (!g) continue;
+        c.width = o > 4 ? h : w;
+        c.height = o > 4 ? w : h;
+        if (o === 3) g.transform(-1, 0, 0, -1, w, h);
+        if (o === 6) g.transform(0, 1, -1, 0, h, 0);
+        if (o === 8) g.transform(0, -1, 1, 0, 0, w);
+        g.drawImage(im, 0, 0, w, h);
+        const b = await new Promise((ok) => c.toBlob(ok, "image/jpeg", 0.8));
+        c.width = c.height = 1;
+        if (b && b.size > 500) return b;
+      }
+      return file.size < 8e6 ? file : null;
     } finally {
       URL.revokeObjectURL(u);
     }
   }
   async function addFotos(files) {
     const p = P;
+    let erro = "";
     for (const file of files) {
       let b = null;
       try {
         b = await reduz(file);
+        if (!b) erro = "imagem grande demais";
       } catch (e) {
+        erro = e && e.message || "erro ao abrir";
       }
-      if (!b) {
-        avisa2("Não consegui abrir esta imagem. Tente JPG ou PNG.");
-        continue;
-      }
+      if (!b) continue;
       const f = { id: novoId(), a: null, l: p.med.fotos.length ? "Fundo" : "Geral", marcas: [], em: Date.now() };
       urls[f.id] = URL.createObjectURL(b);
-      await fotoBd("put", f.id, b);
+      if (await fotoBd("put", f.id, b) === null) {
+        erro = "o aparelho não deixou gravar a foto";
+        if (!(assets && online)) continue;
+      }
       p.med.fotos.push(f);
-      $("aviso").hidden = true;
       salva2(p);
     }
     if (P === p) desenha2();
+    if (erro) avisa2("A foto não foi anexada: ".concat(erro, ". Você pode continuar sem ela."));
     fotosPendentes();
   }
   let subindo = false;
@@ -843,7 +862,7 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
   const tick = (rot, path) => '<label class="k"><input type="checkbox" data-b="'.concat(path, '" data-t="b" ').concat(get(path) ? "checked" : "", ">").concat(rot, "</label>");
   const desenhoVazio = '<svg viewBox="0 0 640 250" role="img" aria-label="Parede com a cruz do laser e um gabinete de banheiro"><rect x="20" y="10" width="600" height="222" fill="var(--sup)" stroke="none"/><path d="M20 226L620 238V250H20z" fill="var(--fio)" stroke="none"/><rect x="190" y="112" width="260" height="84" fill="#c8a679" stroke="none"/><rect x="184" y="104" width="272" height="9" fill="var(--ink)" stroke="none"/><rect x="225" y="84" width="96" height="20" rx="7" fill="var(--leve)" stroke="none"/><path d="M273 113v83M356 113v83M356 141h94M356 168h94" stroke="#0005" stroke-width="2"/><path d="M20 62H620M480 10V236" stroke="var(--laser)" stroke-width="2.5"/></svg>';
   const resumo = (p) => {
-    if (!pronta(p)) return p.med.fotos.length ? "medição em rascunho" : "medição em rascunho, falta foto";
+    if (!pronta(p)) return "medição em rascunho";
     const m = p.movs[0];
     return !m ? "pronto para montar" : p.movs.length > 1 ? "".concat(p.movs.filter((x) => x.kind !== "vao").length, " móveis") : "".concat(mm(m.L), " × ").concat(mm(m.A), " × ").concat(mm(m.P));
   };
@@ -853,7 +872,7 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
     return '<div class="pil" style="margin-top:26px">'.concat(velho ? '<div class="alertas"><span>'.concat(b ? "Último backup em ".concat(new Date(b).toLocaleDateString("pt-BR"), ".") : "Seus projetos estão só neste aparelho.", " Faça um backup para não correr o risco de perder.</span></div>") : "", '<div><button data-a="backup">Backup e sincronização</button></div>').concat(window.MPHT ? '<p class="pq leve">Versão '.concat(MPHT.versao, "</p>") : "", "</div>");
   };
   const exemplos = '<div class="lin"><button data-ex="banheiro">Banheiro</button><button data-ex="cozinha">Cozinha em L</button><button data-ex="guarda">Guarda-roupa</button></div>';
-  const trava = () => '<div class="pil" style="max-width:560px"><h1>'.concat(P.med.fotos.length ? "Conclua a medição primeiro" : "Falta a foto do espaço", "</h1><p>O móvel é montado a partir do vão medido.</p>").concat(M.faltasProj(P).length ? '<div class="alertas">'.concat(M.faltasProj(P).map((x) => "<span>".concat(x, "</span>")).join(""), "</div>") : "", '<div><button class="pri" data-aba="medir">Ir para a medição</button></div></div>');
+  const trava = () => '<div class="pil" style="max-width:560px"><h1>Conclua a medição primeiro</h1><p>O móvel é montado a partir do vão medido.</p>'.concat(M.faltasProj(P).length ? '<div class="alertas">'.concat(M.faltasProj(P).map((x) => "<span>".concat(x, "</span>")).join(""), "</div>") : "", '<div><button class="pri" data-aba="medir">Ir para a medição</button></div></div>');
   const ultimaSel = () => {
     if (cena) {
       cena.selecionar(iM);
@@ -961,7 +980,6 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
         if (f.a && assets) assets.delete(f.a).catch(() => {
         });
         fotoBd("delete", f.id);
-        if (!P.med.fotos.length) P.med.ok = false;
         hist = [];
         salva2();
         d.close();
@@ -1098,8 +1116,9 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
   document.addEventListener("change", (e) => {
     const t = e.target, b = t.dataset.b;
     if (t.id === "arq") {
-      addFotos([...t.files]);
-      t.value = "";
+      addFotos([...t.files]).then(() => {
+        t.value = "";
+      });
       return;
     }
     if (!b) return;

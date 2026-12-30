@@ -69,7 +69,6 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
   }
   function faltas(med) {
     const f = [];
-    if (!(med.fotos || []).length) f.push("Anexar pelo menos uma foto do espaço");
     if (!cheia(med.piso)) f.push("Preencher as medidas até o piso");
     if (!cheia(med.teto)) f.push("Preencher as medidas até o teto");
     if (med.pe && !cheia(med.esq)) f.push("Preencher as medidas até a parede esquerda");
@@ -457,7 +456,6 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
   const kindDe = (m) => m.kind || "gab", ehAlto = (m) => kindDe(m) === "aereo";
   function faltasProj(p) {
     const f = [];
-    if (!(p.med.fotos || []).length) f.push("Anexar pelo menos uma foto do espaço");
     const ws = paredes(p);
     ws.forEach((w) => faltas(__spreadProps(__spreadValues({}, p[CHMED[w]]), { fotos: [1] })).forEach((t) => f.push(ws.length > 1 ? "Parede ".concat(PAREDE[w].toLowerCase(), ": ").concat(t.toLowerCase()) : t)));
     return f;

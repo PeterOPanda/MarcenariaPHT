@@ -51,7 +51,6 @@ function perda(q, prof) { // quanto a lateral fecha para dentro na frente do mó
 }
 function faltas(med) {
   const f = [];
-  if (!(med.fotos || []).length) f.push('Anexar pelo menos uma foto do espaço');
   if (!cheia(med.piso)) f.push('Preencher as medidas até o piso');
   if (!cheia(med.teto)) f.push('Preencher as medidas até o teto');
   if (med.pe && !cheia(med.esq)) f.push('Preencher as medidas até a parede esquerda');
@@ -390,7 +389,7 @@ const PAREDE = { A: 'Principal', B: 'Direita', C: 'Esquerda' }, CHMED = { A: 'me
 const paredes = p => FORMAS[p.forma || 'I'] || FORMAS.I;
 const kindDe = m => m.kind || 'gab', ehAlto = m => kindDe(m) === 'aereo';
 function faltasProj(p) {
-  const f = []; if (!(p.med.fotos || []).length) f.push('Anexar pelo menos uma foto do espaço');
+  const f = [];
   const ws = paredes(p); ws.forEach(w => faltas({ ...p[CHMED[w]], fotos: [1] }).forEach(t => f.push(ws.length > 1 ? `Parede ${PAREDE[w].toLowerCase()}: ${t.toLowerCase()}` : t))); return f;
 }
 function limites(p, w) {
