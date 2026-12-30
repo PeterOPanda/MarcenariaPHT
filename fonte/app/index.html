@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Marcenaria PHT</title>
+<meta name="claude:search" content="App de marcenaria em português para projetar gabinetes de banheiro. Registra a medição do espaço com nível laser em cruz e foto obrigatória, monta o móvel em 3D com cores, puxadores, dobradiças e corrediças, gera a lista de peças, o plano de corte das chapas de MDF e o custo de materiais. Visual grafite com linhas vermelhas de laser. Parecido com um programa de projeto de móveis planejados.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Semi+Condensed:wght@600;700&display=swap">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header id="topo">
+  <button id="voltar" class="ico" aria-label="Voltar aos projetos" hidden><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+  <div class="nome"><strong id="titulo">Marcenaria PHT</strong><span id="sub"></span></div>
+  <nav id="abas" hidden aria-label="Etapas do projeto"></nav>
+  <button id="desfaz" class="ico" aria-label="Desfazer" hidden><svg viewBox="0 0 24 24"><path d="M9 7L4 12l5 5M4 12h10a5 5 0 010 10h-2"/></svg></button>
+  <span id="sinc" role="status"></span>
+</header>
+<main id="tela"><p class="espera">Abrindo seus projetos…</p></main>
+<main id="oficina" hidden>
+  <section id="palco"><div id="cena"></div><div id="barra3d"></div><div id="apresenta" hidden></div></section>
+  <section id="painel"></section>
+</main>
+<dialog id="dlg"></dialog>
+<div id="aviso" role="status" hidden></div>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/environments/RoomEnvironment.js"></script>
+<script src="calc.js"></script>
+<script src="cena.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
