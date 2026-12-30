@@ -85,10 +85,18 @@ function bd() { return new Promise((ok, no) => { const q = indexedDB.open('mpht'
 async function fotoBd(op, id, blob) { try { const b = await bd(); return await new Promise((ok, no) => { const s = b.transaction('fotos', op === 'get' ? 'readonly' : 'readwrite').objectStore('fotos'), q = op === 'put' ? s.put(blob, id) : s[op](id); q.onsuccess = () => ok(q.result); q.onerror = no; }); } catch { return null; } }
 async function urlFoto(f) { if (f.url) return f.url; if (urls[f.id]) return urls[f.id]; const b = await fotoBd('get', f.id); if (b) return urls[f.id] = URL.createObjectURL(b); if (f.a && window.MPHT) { const n = await MPHT.foto(f.a); if (!n) return ''; fotoBd('put', f.id, n); return urls[f.id] = URL.createObjectURL(n); } return f.a ? '/_blob/' + f.a : ''; }
 function mostraFotos(raiz) { raiz.querySelectorAll('img[data-foto]').forEach(async i => { const f = P.med.fotos.find(x => x.id === i.dataset.foto); if (f) { const u = await urlFoto(f); if (u) i.src = u; else i.alt = 'Foto ainda não enviada pelo outro aparelho'; } }); }
+// Safari antigo não gira a foto da câmera sozinho: lê a orientação gravada no JPG
+async function orienta(file) {
+  if (window.CSS && CSS.supports && CSS.supports('image-orientation', 'from-image')) return 1;
+  try {
+    const v = new DataView(await new Response(file.slice(0, 131072)).arrayBuffer()); if (v.getUint16(0) !== 0xFFD8) return 1;
+    for (let p = 2; p < v.byteLength - 4;) { const m = v.getUint16(p), n = v.getUint16(p + 2); if (m === 0xFFE1 && v.getUint32(p + 4) === 0x45786966) { const t = p + 10, le = v.getUint16(t) === 0x4949, i = t + v.getUint32(t + 4, le), q = v.getUint16(i, le); for (let k = 0; k < q; k++) if (v.getUint16(i + 2 + k * 12, le) === 0x0112) return v.getUint16(i + 10 + k * 12, le); return 1; } if ((m & 0xFF00) !== 0xFF00) return 1; p += 2 + n; }
+  } catch (e) {} return 1;
+}
 async function reduz(file) {
   const u = URL.createObjectURL(file); try {
-    const im = new Image(); im.src = u; await im.decode(); const k = Math.min(1, 1600 / Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement('canvas');
-    c.width = Math.round(im.naturalWidth * k); c.height = Math.round(im.naturalHeight * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); return await new Promise(ok => c.toBlob(ok, 'image/jpeg', .8));
+    const im = new Image(); im.src = u; await im.decode(); const k = Math.min(1, 1600 / Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement('canvas'), o = await orienta(file), w = Math.round(im.naturalWidth * k), h = Math.round(im.naturalHeight * k), g = c.getContext('2d');
+    c.width = o > 4 ? h : w; c.height = o > 4 ? w : h; if (o === 3) g.transform(-1, 0, 0, -1, w, h); if (o === 6) g.transform(0, 1, -1, 0, h, 0); if (o === 8) g.transform(0, -1, 1, 0, 0, w); g.drawImage(im, 0, 0, w, h); return await new Promise(ok => c.toBlob(ok, 'image/jpeg', .8));
   } finally { URL.revokeObjectURL(u); }
 }
 async function addFotos(files) {

@@ -1,16 +1,34 @@
 /* Marcenaria PHT: cena 3D (three.js r147). Recebe o resultado de M.calc e desenha o banheiro. */
 (function () {
+/* iOS 12 e outros navegadores sem Pointer Events: transforma o toque nos eventos que o 3D entende */
+function toqueAntigo(dom) {
+  dom.addEventListener('gesturestart', e => e.preventDefault());
+  if (window.PointerEvent) return;
+  dom.setPointerCapture = dom.releasePointerCapture = () => {};
+  const passa = (tipo, e) => {
+    e.preventDefault();
+    for (const t of Array.from(e.changedTouches)) {
+      const v = new Event(tipo, { bubbles: true, cancelable: true });
+      Object.assign(v, { pointerId: t.identifier, pointerType: 'touch', button: 0, clientX: t.clientX, clientY: t.clientY, pageX: t.pageX, pageY: t.pageY, ctrlKey: false, metaKey: false, shiftKey: false });
+      dom.dispatchEvent(v);
+    }
+  };
+  [['touchstart', 'pointerdown'], ['touchmove', 'pointermove'], ['touchend', 'pointerup'], ['touchcancel', 'pointercancel']].forEach(([a, b]) => dom.addEventListener(a, e => passa(b, e), { passive: false }));
+}
 const K = 0.001; // mm para m
+const LUZ = .62; // luz de cima no modo leve
 const ENV = .42; // luz ambiente ajustada para a cor na tela ficar perto da cor cadastrada
 window.criarCena = function (el, aoTocar) {
   THREE.ColorManagement.legacyMode = false; // cores cadastradas em sRGB
   const T = THREE, scene = new T.Scene(), cam = new T.PerspectiveCamera(32, 1, 0.05, 40);
-  const R = new T.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
-  const leve = !R.capabilities.isWebGL2 || (navigator.hardwareConcurrency || 4) < 4 || (navigator.deviceMemory || 4) < 3; // aparelho antigo: menos sombra e resolução
-  R.outputEncoding = T.sRGBEncoding; R.shadowMap.enabled = true; R.shadowMap.type = T.PCFSoftShadowMap;
+  const R = new T.WebGLRenderer({ antialias: true });
+  const leve = !R.capabilities.isWebGL2 || (navigator.hardwareConcurrency || 4) < 4 || (navigator.deviceMemory || 4) < 3; // aparelho antigo: luz, sombra e resolução mais simples
+  R.shadowMap.type = leve ? T.PCFShadowMap : T.PCFSoftShadowMap; R.shadowMap.autoUpdate = false; // a sombra só é refeita quando o móvel muda
+  const Mat = o => leve ? new T.MeshLambertMaterial(o.map ? { map: o.map } : { color: o.color }) : new T.MeshStandardMaterial(o);
+  R.outputEncoding = T.sRGBEncoding; R.shadowMap.enabled = true; toqueAntigo(R.domElement);
   R.setPixelRatio(Math.min(leve ? 1.25 : 2, devicePixelRatio || 1)); el.appendChild(R.domElement);
   scene.background = new T.Color('#d9d8d4');
-  const pm = new T.PMREMGenerator(R); scene.environment = pm.fromScene(new T.RoomEnvironment(), 0.04).texture;
+  if (leve) scene.add(new T.HemisphereLight('#ffffff', '#cfc9c0', LUZ)); else { const pm = new T.PMREMGenerator(R); scene.environment = pm.fromScene(new T.RoomEnvironment(), 0.04).texture; }
   const sol = new T.DirectionalLight('#fff8f0', .62); sol.castShadow = true; sol.shadow.mapSize.set(leve ? 1024 : 2048, leve ? 1024 : 2048); sol.shadow.radius = 6; sol.shadow.bias = -0.0004; sol.shadow.normalBias = 0.01;
   Object.assign(sol.shadow.camera, { left: -2, right: 2, top: 2.4, bottom: -1.4, near: .1, far: 9 }); scene.add(sol, sol.target);
   const ctl = new T.OrbitControls(cam, R.domElement); ctl.enableDamping = true; ctl.minDistance = .6; ctl.maxDistance = 7; ctl.maxPolarAngle = 1.62; ctl.enablePan = true;
@@ -33,9 +51,9 @@ window.criarCena = function (el, aoTocar) {
   const cache = {};
   function mdf(m) {
     const k = m.cor + m.veio;
-    return cache[k] = cache[k] || new T.MeshStandardMaterial(m.veio ? { map: madeira(m.cor), roughness: .7, envMapIntensity: ENV } : { color: m.cor, roughness: .65, envMapIntensity: ENV });
+    return cache[k] = cache[k] || Mat(m.veio ? { map: madeira(m.cor), roughness: .7, envMapIntensity: ENV } : { color: m.cor, roughness: .65, envMapIntensity: ENV });
   }
-  const liso = (cor, o) => { const k = cor + JSON.stringify(o || {}); return cache[k] = cache[k] || new T.MeshStandardMaterial({ color: cor, roughness: .5, envMapIntensity: ENV, ...o }); };
+  const liso = (cor, o) => { const k = cor + JSON.stringify(o || {}); return cache[k] = cache[k] || Mat({ color: cor, roughness: .5, envMapIntensity: ENV, ...o }); };
   const METAL = { preto: ['#1b1b1c', { roughness: .45, metalness: .5 }], inox: ['#c9cbcc', { roughness: .28, metalness: 1, envMapIntensity: .8 }], dourado: ['#c8a45c', { roughness: .3, metalness: 1, envMapIntensity: .8 }] };
   const metal = c => liso(...(METAL[c] || METAL.preto));
 
@@ -99,7 +117,7 @@ window.criarCena = function (el, aoTocar) {
     if (r.folE !== null) par(prof, alt, xa, alt / 2, prof / 2, Math.PI / 2);
     if (r.folD !== null) par(prof, alt, xb, alt / 2, prof / 2, -Math.PI / 2);
     const pt = piso(); pt.repeat.set((xb - xa) / 600, prof / 600);
-    const chao = new T.Mesh(new T.PlaneGeometry((xb - xa) * K, prof * K), new T.MeshStandardMaterial({ map: pt, roughness: .4, envMapIntensity: ENV })); chao.rotation.x = -Math.PI / 2; chao.position.set((xa + xb) / 2 * K, 0, prof / 2 * K); chao.receiveShadow = true; raiz.add(chao);
+    const chao = new T.Mesh(new T.PlaneGeometry((xb - xa) * K, prof * K), Mat({ map: pt, roughness: .4, envMapIntensity: ENV })); chao.rotation.x = -Math.PI / 2; chao.position.set((xa + xb) / 2 * K, 0, prof / 2 * K); chao.receiveShadow = true; raiz.add(chao);
     r.pts.forEach(q => { const d = cil((q.t === 'esgoto' ? 25 : 12) * K, .02, q.t === 'tomada' ? liso('#fafafa') : liso(q.t === 'esgoto' ? '#f4f4f4' : '#8d9194', { metalness: q.t === 'esgoto' ? 0 : .8 })); d.rotation.x = Math.PI / 2; d.position.set(q.x * K, (q.y + y0) * K, .008); raiz.add(d); });
 
     const mv = new T.Group(); mv.position.y = y0 * K; raiz.add(mv);
@@ -163,6 +181,7 @@ window.criarCena = function (el, aoTocar) {
     } else if (f.px === 'perf') { const a = new T.Mesh(new T.BoxGeometry(W, .003, z + .016), mt), b = new T.Mesh(new T.BoxGeometry(W, .014, .002), mt); a.position.set(W / 2, H + .0015, (z + .016) / 2); b.position.set(W / 2, H - .005, z + .015); a.castShadow = b.castShadow = true; g.add(a, b); }
   }
   function posicionar() {
+    R.shadowMap.needsUpdate = true;
     const k = abre * abre * (3 - 2 * abre);
     moveis.forEach(o => { if (o.tipo === 'porta') { o.g.rotation.y = o.s * k * 1.66; o.g.position.x = o.x - o.s * k * (o.d + .003); o.g.position.z = o.z + k * o.d; } else o.g.position.z = k * .3; });
   }
@@ -188,8 +207,11 @@ window.criarCena = function (el, aoTocar) {
   })();
   if (window.ResizeObserver) new ResizeObserver(tam).observe(el); else addEventListener('resize', tam);
   let ini = null; const dom = R.domElement;
-  dom.addEventListener('pointerdown', e => { ini = [e.clientX, e.clientY]; });
+  let dedos = 0;
+  dom.addEventListener('pointerdown', e => { ini = ++dedos > 1 ? null : [e.clientX, e.clientY]; });
+  dom.addEventListener('pointercancel', () => { dedos = 0; ini = null; });
   dom.addEventListener('pointerup', e => {
+    dedos = Math.max(0, dedos - 1);
     if (!ini || Math.hypot(e.clientX - ini[0], e.clientY - ini[1]) > 6 || !raiz) return;
     const b = dom.getBoundingClientRect(), rc = new T.Raycaster(); rc.setFromCamera({ x: (e.clientX - b.left) / b.width * 2 - 1, y: 1 - (e.clientY - b.top) / b.height * 2 }, cam);
     const hit = rc.intersectObjects(Object.values(realces).flat(), false)[0]; if (hit && hit.object.userData.sel) aoTocar(hit.object.userData.sel);

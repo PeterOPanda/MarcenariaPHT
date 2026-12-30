@@ -15,21 +15,43 @@ var __spreadValues = (a, b) => {
   return a;
 };
 (function() {
+  function toqueAntigo(dom) {
+    dom.addEventListener("gesturestart", (e) => e.preventDefault());
+    if (window.PointerEvent) return;
+    dom.setPointerCapture = dom.releasePointerCapture = () => {
+    };
+    const passa = (tipo, e) => {
+      e.preventDefault();
+      for (const t of Array.from(e.changedTouches)) {
+        const v = new Event(tipo, { bubbles: true, cancelable: true });
+        Object.assign(v, { pointerId: t.identifier, pointerType: "touch", button: 0, clientX: t.clientX, clientY: t.clientY, pageX: t.pageX, pageY: t.pageY, ctrlKey: false, metaKey: false, shiftKey: false });
+        dom.dispatchEvent(v);
+      }
+    };
+    [["touchstart", "pointerdown"], ["touchmove", "pointermove"], ["touchend", "pointerup"], ["touchcancel", "pointercancel"]].forEach(([a, b]) => dom.addEventListener(a, (e) => passa(b, e), { passive: false }));
+  }
   const K = 1e-3;
+  const LUZ = 0.62;
   const ENV = 0.42;
   window.criarCena = function(el, aoTocar) {
     THREE.ColorManagement.legacyMode = false;
     const T = THREE, scene = new T.Scene(), cam = new T.PerspectiveCamera(32, 1, 0.05, 40);
-    const R = new T.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+    const R = new T.WebGLRenderer({ antialias: true });
     const leve = !R.capabilities.isWebGL2 || (navigator.hardwareConcurrency || 4) < 4 || (navigator.deviceMemory || 4) < 3;
+    R.shadowMap.type = leve ? T.PCFShadowMap : T.PCFSoftShadowMap;
+    R.shadowMap.autoUpdate = false;
+    const Mat = (o) => leve ? new T.MeshLambertMaterial(o.map ? { map: o.map } : { color: o.color }) : new T.MeshStandardMaterial(o);
     R.outputEncoding = T.sRGBEncoding;
     R.shadowMap.enabled = true;
-    R.shadowMap.type = T.PCFSoftShadowMap;
+    toqueAntigo(R.domElement);
     R.setPixelRatio(Math.min(leve ? 1.25 : 2, devicePixelRatio || 1));
     el.appendChild(R.domElement);
     scene.background = new T.Color("#d9d8d4");
-    const pm = new T.PMREMGenerator(R);
-    scene.environment = pm.fromScene(new T.RoomEnvironment(), 0.04).texture;
+    if (leve) scene.add(new T.HemisphereLight("#ffffff", "#cfc9c0", LUZ));
+    else {
+      const pm = new T.PMREMGenerator(R);
+      scene.environment = pm.fromScene(new T.RoomEnvironment(), 0.04).texture;
+    }
     const sol = new T.DirectionalLight("#fff8f0", 0.62);
     sol.castShadow = true;
     sol.shadow.mapSize.set(leve ? 1024 : 2048, leve ? 1024 : 2048);
@@ -74,11 +96,11 @@ var __spreadValues = (a, b) => {
     const cache = {};
     function mdf(m) {
       const k = m.cor + m.veio;
-      return cache[k] = cache[k] || new T.MeshStandardMaterial(m.veio ? { map: madeira(m.cor), roughness: 0.7, envMapIntensity: ENV } : { color: m.cor, roughness: 0.65, envMapIntensity: ENV });
+      return cache[k] = cache[k] || Mat(m.veio ? { map: madeira(m.cor), roughness: 0.7, envMapIntensity: ENV } : { color: m.cor, roughness: 0.65, envMapIntensity: ENV });
     }
     const liso = (cor, o) => {
       const k = cor + JSON.stringify(o || {});
-      return cache[k] = cache[k] || new T.MeshStandardMaterial(__spreadValues({ color: cor, roughness: 0.5, envMapIntensity: ENV }, o));
+      return cache[k] = cache[k] || Mat(__spreadValues({ color: cor, roughness: 0.5, envMapIntensity: ENV }, o));
     };
     const METAL = { preto: ["#1b1b1c", { roughness: 0.45, metalness: 0.5 }], inox: ["#c9cbcc", { roughness: 0.28, metalness: 1, envMapIntensity: 0.8 }], dourado: ["#c8a45c", { roughness: 0.3, metalness: 1, envMapIntensity: 0.8 }] };
     const metal = (c) => liso(...METAL[c] || METAL.preto);
@@ -230,7 +252,7 @@ var __spreadValues = (a, b) => {
       if (r.folD !== null) par(prof, alt, xb, alt / 2, prof / 2, -Math.PI / 2);
       const pt = piso();
       pt.repeat.set((xb - xa) / 600, prof / 600);
-      const chao = new T.Mesh(new T.PlaneGeometry((xb - xa) * K, prof * K), new T.MeshStandardMaterial({ map: pt, roughness: 0.4, envMapIntensity: ENV }));
+      const chao = new T.Mesh(new T.PlaneGeometry((xb - xa) * K, prof * K), Mat({ map: pt, roughness: 0.4, envMapIntensity: ENV }));
       chao.rotation.x = -Math.PI / 2;
       chao.position.set((xa + xb) / 2 * K, 0, prof / 2 * K);
       chao.receiveShadow = true;
@@ -383,6 +405,7 @@ var __spreadValues = (a, b) => {
       }
     }
     function posicionar() {
+      R.shadowMap.needsUpdate = true;
       const k = abre * abre * (3 - 2 * abre);
       moveis.forEach((o) => {
         if (o.tipo === "porta") {
@@ -450,10 +473,16 @@ var __spreadValues = (a, b) => {
     else addEventListener("resize", tam);
     let ini = null;
     const dom = R.domElement;
+    let dedos = 0;
     dom.addEventListener("pointerdown", (e) => {
-      ini = [e.clientX, e.clientY];
+      ini = ++dedos > 1 ? null : [e.clientX, e.clientY];
+    });
+    dom.addEventListener("pointercancel", () => {
+      dedos = 0;
+      ini = null;
     });
     dom.addEventListener("pointerup", (e) => {
+      dedos = Math.max(0, dedos - 1);
       if (!ini || Math.hypot(e.clientX - ini[0], e.clientY - ini[1]) > 6 || !raiz) return;
       const b = dom.getBoundingClientRect(), rc = new T.Raycaster();
       rc.setFromCamera({ x: (e.clientX - b.left) / b.width * 2 - 1, y: 1 - (e.clientY - b.top) / b.height * 2 }, cam);

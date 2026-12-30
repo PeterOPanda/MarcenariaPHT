@@ -618,16 +618,38 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
     }
     return f.a ? "/_blob/" + f.a : "";
   }
+  async function orienta(file) {
+    if (window.CSS && CSS.supports && CSS.supports("image-orientation", "from-image")) return 1;
+    try {
+      const v = new DataView(await new Response(file.slice(0, 131072)).arrayBuffer());
+      if (v.getUint16(0) !== 65496) return 1;
+      for (let p = 2; p < v.byteLength - 4; ) {
+        const m = v.getUint16(p), n = v.getUint16(p + 2);
+        if (m === 65505 && v.getUint32(p + 4) === 1165519206) {
+          const t = p + 10, le = v.getUint16(t) === 18761, i = t + v.getUint32(t + 4, le), q = v.getUint16(i, le);
+          for (let k = 0; k < q; k++) if (v.getUint16(i + 2 + k * 12, le) === 274) return v.getUint16(i + 10 + k * 12, le);
+          return 1;
+        }
+        if ((m & 65280) !== 65280) return 1;
+        p += 2 + n;
+      }
+    } catch (e) {
+    }
+    return 1;
+  }
   async function reduz(file) {
     const u = URL.createObjectURL(file);
     try {
       const im = new Image();
       im.src = u;
       await im.decode();
-      const k = Math.min(1, 1600 / Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement("canvas");
-      c.width = Math.round(im.naturalWidth * k);
-      c.height = Math.round(im.naturalHeight * k);
-      c.getContext("2d").drawImage(im, 0, 0, c.width, c.height);
+      const k = Math.min(1, 1600 / Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement("canvas"), o = await orienta(file), w = Math.round(im.naturalWidth * k), h = Math.round(im.naturalHeight * k), g = c.getContext("2d");
+      c.width = o > 4 ? h : w;
+      c.height = o > 4 ? w : h;
+      if (o === 3) g.transform(-1, 0, 0, -1, w, h);
+      if (o === 6) g.transform(0, 1, -1, 0, h, 0);
+      if (o === 8) g.transform(0, -1, 1, 0, 0, w);
+      g.drawImage(im, 0, 0, w, h);
       return await new Promise((ok) => c.toBlob(ok, "image/jpeg", 0.8));
     } finally {
       URL.revokeObjectURL(u);
