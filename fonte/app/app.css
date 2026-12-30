@@ -106,3 +106,5 @@ dialog:not([open]){display:none}.semgap dialog,.veu+dialog{position:fixed;left:0
 .mods{display:grid;gap:6px}.fila{display:flex;gap:6px;overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:4px;position:relative}.fila button{flex:none;display:grid;line-height:1.15;padding:5px 12px;text-align:left}.fila small{color:var(--leve)}.fila [aria-pressed=true]{background:var(--ink);color:var(--bg)}.fila [aria-pressed=true] small{color:inherit}
 .semgap .fila button{margin-right:6px}
 .arqb{position:relative;display:inline-flex;align-items:center;min-height:44px;border:1px solid var(--fio);background:var(--sup);border-radius:6px;padding:0 14px;font-weight:500;overflow:hidden}.arqb input{position:absolute;top:0;left:0;width:100%;height:100%;opacity:0}
+.tec{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;background:var(--sup);padding:10px;border-radius:6px}.tec svg{width:100%;height:auto;max-height:78vh;display:block}
+@media(max-width:600px){.tec{grid-template-columns:minmax(0,1fr)}}

@@ -35,7 +35,7 @@ window.criarCena = function (el, aoTocar) {
   // peças que ficam no fundo dos vãos: escuras com o móvel fechado, na cor normal ao abrir
   let fundos = {};
   const naSombra = m => { const f = fundos[m.uuid] = fundos[m.uuid] || { m: m.clone(), cor: m.color.clone() }; return f.m; };
-  let chaoMat = null, raiz = null, moveis = [], abre = 0, alvo = 0, mostraCotas = true, mostraTampo = true, tampoG = null, sujo = 1, ultimo = null, enquadrado = false, cotasG = null, selId = null, selU = 0, realces = {}, bb = null, lados = [0, 0];
+  let chaoMat = null, raiz = null, moveis = [], abre = 0, alvo = 0, mostraCotas = 2, mostraTampo = true, tampoG = null, sujo = 1, ultimo = null, enquadrado = false, cotasG = null, selId = null, selU = 0, realces = {}, bb = null, lados = [0, 0];
 
   /* texturas */
   const tex = {};
@@ -103,11 +103,11 @@ window.criarCena = function (el, aoTocar) {
     const tx = new T.CanvasTexture(c); tx.encoding = T.sRGBEncoding; const s = new T.Sprite(new T.SpriteMaterial({ map: tx, depthTest: false, toneMapped: false })); s.scale.set(h * 3.2, h, 1); s.renderOrder = 9; return s;
   }
   let esc = 1; // etiquetas maiores nos ambientes grandes
-  function cota(a, b, t, tick) {
+  function cota(a, b, t, tick, tam = 1) {
     const g = new T.Group(), A = new T.Vector3(...a), B = new T.Vector3(...b), D = new T.Vector3(...tick).multiplyScalar(.022);
     const pts = [A, B, A.clone().add(D), A.clone().sub(D), B.clone().add(D), B.clone().sub(D)];
     g.add(new T.LineSegments(new T.BufferGeometry().setFromPoints(pts), new T.LineBasicMaterial({ color: '#d8261c' })));
-    const s = texto(t, .062 * esc); s.position.copy(A).add(B).multiplyScalar(.5); g.add(s); return g;
+    const s = texto(t, .062 * esc * tam); s.position.copy(A).add(B).multiplyScalar(.5); g.add(s); return g;
   }
   const limpar = o => o && o.traverse(n => { if (n.geometry) n.geometry.dispose(); if (n.isSprite) { n.material.map.dispose(); n.material.dispose(); } });
 
@@ -174,7 +174,7 @@ window.criarCena = function (el, aoTocar) {
         poePeca(dest, q, off);
       });
       r.varoes.forEach(v => { const c = cil(.0125, v.w * K, metal('inox')); c.rotation.z = Math.PI / 2; c.position.set((v.x + v.w / 2) * K, v.y * K, v.z * K); mf.add(c); });
-      if (!r.susp) for (let i = 0, n = 1 + Math.ceil(r.L / 700); i < n; i++) for (const z of [60, r.pc - (m.kind === 'gab' ? 60 : 110)]) { const c = cil(.018, y0 * K, metal(m.kind === 'gab' ? m.pux.cor : 'preto')); c.position.set((50 + (r.L - 100) * i / (n - 1)) * K, y0 * K / 2, z * K); est.add(c); }
+      if (!r.susp && m.kind !== 'male') for (let i = 0, n = 1 + Math.ceil(r.L / 700); i < n; i++) for (const z of [60, r.pc - (m.kind === 'gab' ? 60 : 110)]) { const c = cil(.018, y0 * K, metal(m.kind === 'gab' ? m.pux.cor : 'preto')); c.position.set((50 + (r.L - 100) * i / (n - 1)) * K, y0 * K / 2, z * K); est.add(c); }
       // forno e micro-ondas embutidos
       r.cols.forEach(c => { let yt = r.A; c.c.itens.forEach(it => { const h = M.num(it.h) ? it.h : (r.A - M.soma(c.c.itens.filter(q => M.num(q.h)).map(q => q.h))) / Math.max(1, c.c.itens.filter(q => !M.num(q.h)).length); if (it.t === 'forno' || it.t === 'micro') { const x = c.x + r.tE, a = [x + 4, yt - h + 12, 60, c.w - 8, h - 24, r.pc - 62], esc = liso('#1b1d1e', { roughness: .15 }), aco = liso('#c3c5c6', { roughness: .35 }); mf.add(caixa(a, aco, 0, 0), caixa([a[0] + 18, a[1] + 18, r.pc - 2, a[3] - 36, a[4] - (it.t === 'forno' ? 110 : 36), 6], esc, 0, 0)); if (it.t === 'forno') mf.add(caixa([a[0] + 40, a[1] + a[4] - 74, r.pc + 14, a[3] - 80, 12, 14], aco, 0, 0)); } yt -= h; }); });
       if (m.kind === 'gab') {
@@ -196,12 +196,27 @@ window.criarCena = function (el, aoTocar) {
     sol.position.set(cx - .9, 2.7, bb[5] * K / 2 + 2.4); sol.target.position.set(cx, .5, bb[5] * K * .2); if (R.ws.length === 3) { sol.position.x = cx - .3; }
     posicionar(); realcar(selId); if (!enquadrado) enquadrar(); sujo = 3;
   }
+  // medidas de cada parte do móvel selecionado: frentes com ele fechado, interior com ele aberto
+  function cotasTodas(g, u) {
+    const r = u.r; if (!r) return; const y = v => (u.y + v) * K, t = v => String(Math.round(v)), put = (a, b, n, k) => { const c = cota(a, b, n, k, .82); c.traverse(o => { if (o.isLineSegments) { o.material.depthTest = false; o.renderOrder = 8; } }); g.add(c); };
+    if (alvo === 0) {
+      const feito = {}; r.frentes.forEach(f => { const x = (f.x + Math.min(f.w * .22, 90)) * K, z = (f.z + 22) * K; const k = Math.round(f.y) + '|' + Math.round(f.h) + '|' + f.sel[0]; if (!feito[k]) { feito[k] = 1; put([x, y(f.y), z], [x, y(f.y + f.h), z], t(f.h), [1, 0, 0]); } });
+      const baixo = r.frentes.filter(f => !r.frentes.some(o => o !== f && o.y < f.y - 5 && o.x < f.x + f.w - 5 && o.x + o.w > f.x + 5)); if (r.frentes.length > 1) baixo.forEach(f => put([f.x * K, y(f.y + Math.min(40, f.h * .2)), (f.z + 22) * K], [(f.x + f.w) * K, y(f.y + Math.min(40, f.h * .2)), (f.z + 22) * K], t(f.w), [0, 1, 0]));
+      return;
+    }
+    const z = (r.pc + 4) * K, cols = {};
+    r.vaos.forEach(v => { const x = (v.x + v.w * .5) * K; put([x, y(v.y0), z], [x, y(v.y1), z], t(v.y1 - v.y0), [1, 0, 0]); (cols[v.i] = cols[v.i] || []).push(v);
+      if (v.pp) { const xx = (v.x + v.w * .8) * K, yy = y(v.y0) + .004; put([xx, yy, 21 * K], [xx, yy, (21 + v.pp) * K], 'P ' + t(v.pp), [1, 0, 0]); } });
+    Object.values(cols).forEach(l => { const v = l.reduce((a, b) => b.y1 - b.y0 > a.y1 - a.y0 + 1 ? b : a), yy = y(v.y0 + (v.y1 - v.y0) * .22); put([v.x * K, yy, z], [(v.x + v.w) * K, yy, z], t(v.w), [0, 1, 0]); });
+    r.gavs.forEach(q => { const zz = (r.pc + (q.interna ? (u.m.portas === 'correr' ? 0 : 180) : 300) + 26) * K, f = r.frentes.find(o => !q.interna && o.sel[0] === q.i && o.sel[1] === q.j), x = (q.x + 40) * K; if (f) put([x, y(f.y), zz], [x, y(f.y + f.h), zz], t(f.h), [1, 0, 0]); else put([x, y(q.y0), zz], [x, y(q.y0 + q.h), zz], t(q.h), [1, 0, 0]); });
+  }
   // medidas do móvel selecionado
   function fazCotas() {
-    if (cotasG) { cotasG.parent && cotasG.parent.remove(cotasG); limpar(cotasG); } const { R } = ultimo, u = R.us[selU] || R.us[0]; cotasG = new T.Group(); cotasG.visible = mostraCotas; raiz.add(cotasG); if (!u) return; esc = Math.max(1, Math.max(bb[3] - bb[0], bb[4] - bb[1], bb[5]) / 1150);
+    if (cotasG) { cotasG.parent && cotasG.parent.remove(cotasG); limpar(cotasG); } const { R } = ultimo, u = R.us[selU] || R.us[0]; cotasG = new T.Group(); cotasG.visible = mostraCotas > 0; raiz.add(cotasG); if (!u) return; esc = Math.max(1, Math.max(bb[3] - bb[0], bb[4] - bb[1], bb[5]) / 1150);
     const w = parede(new T.Group(), u.par, R), g = new T.Group(); g.position.x = u.x * K; w.add(g); cotasG.add(w); const zf = (u.P + 40) * K, X = u.L * K, y0 = u.y * K, y1 = (u.y + u.A) * K, topo = u.r ? u.r.topo : u.A, so = R.us.length === 1, dx = so ? .07 : -.05;
     const yl = y0 > .09 ? y0 - .07 : y0 + .03; g.add(cota([0, yl, zf], [X, yl, zf], `${u.L}`, [0, 1, 0]), cota([-dx, y0, zf], [-dx, y1, zf], `${u.A}`, [1, 0, 0]));
     if (so) g.add(cota([X + .07, 0, zf], [X + .07, topo * K, zf], `${Math.round(topo)}`, [1, 0, 0])); g.add(cota([X + (so ? .03 : -.03), topo * K + .03, 0], [X + (so ? .03 : -.03), topo * K + .03, u.P * K], `${u.P}`, [1, 0, 0]));
+    if (mostraCotas === 2) cotasTodas(g, u);
   }
   function puxador(g, f, m, ef) {
     if (!f.px) return; const mt = metal(m.pux.cor), W = f.w * K, H = f.h * K, z = ef * K, ab = f.lado === 'E' ? W - .04 : .04;
@@ -261,8 +276,8 @@ window.criarCena = function (el, aoTocar) {
     const hit = rc.intersectObjects(Object.values(realces).flat(), false)[0]; if (hit && hit.object.userData.sel) aoTocar(hit.object.userData.sel);
   });
   return {
-    montar, reenquadrar: () => { enquadrado = false; }, selecionar: i => { if (selU !== i) { selU = i; if (ultimo) fazCotas(); sujo = 2; } }, enquadrar, realcar, tam, abrir: v => { alvo = v ? 1 : 0; sujo = 2; }, aberto: () => alvo === 1,
-    cotas: v => { mostraCotas = v; if (cotasG) cotasG.visible = v; sujo = 2; },
+    montar, reenquadrar: () => { enquadrado = false; }, selecionar: i => { if (selU !== i) { selU = i; if (ultimo) fazCotas(); sujo = 2; } }, enquadrar, realcar, tam, abrir: v => { alvo = v ? 1 : 0; if (ultimo) fazCotas(); sujo = 2; }, aberto: () => alvo === 1,
+    cotas: v => { mostraCotas = v; if (ultimo) fazCotas(); sujo = 2; },
     tampo: v => { mostraTampo = v; if (tampoG) tampoG.visible = v; R.shadowMap.needsUpdate = true; sujo = 2; },
     foto: () => new Promise(ok => { const c = cotasG && cotasG.visible, s = selId; realcar(null); pinta(); dom.toBlob(b => { realcar(s); ok(b); }, 'image/png'); }),
   };

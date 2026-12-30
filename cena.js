@@ -71,7 +71,7 @@ var __spreadValues = (a, b) => {
       const f = fundos[m.uuid] = fundos[m.uuid] || { m: m.clone(), cor: m.color.clone() };
       return f.m;
     };
-    let chaoMat = null, raiz = null, moveis = [], abre = 0, alvo = 0, mostraCotas = true, mostraTampo = true, tampoG = null, sujo = 1, ultimo = null, enquadrado = false, cotasG = null, selId = null, selU = 0, realces = {}, bb = null, lados = [0, 0];
+    let chaoMat = null, raiz = null, moveis = [], abre = 0, alvo = 0, mostraCotas = 2, mostraTampo = true, tampoG = null, sujo = 1, ultimo = null, enquadrado = false, cotasG = null, selId = null, selU = 0, realces = {}, bb = null, lados = [0, 0];
     const tex = {};
     const rnd = (s) => () => (s = s * 16807 % 2147483647) / 2147483647;
     function madeira(cor) {
@@ -232,11 +232,11 @@ var __spreadValues = (a, b) => {
       return s;
     }
     let esc = 1;
-    function cota(a, b, t, tick) {
+    function cota(a, b, t, tick, tam2 = 1) {
       const g = new T.Group(), A = new T.Vector3(...a), B = new T.Vector3(...b), D = new T.Vector3(...tick).multiplyScalar(0.022);
       const pts = [A, B, A.clone().add(D), A.clone().sub(D), B.clone().add(D), B.clone().sub(D)];
       g.add(new T.LineSegments(new T.BufferGeometry().setFromPoints(pts), new T.LineBasicMaterial({ color: "#d8261c" })));
-      const s = texto(t, 0.062 * esc);
+      const s = texto(t, 0.062 * esc * tam2);
       s.position.copy(A).add(B).multiplyScalar(0.5);
       g.add(s);
       return g;
@@ -458,7 +458,7 @@ var __spreadValues = (a, b) => {
           c.position.set((v.x + v.w / 2) * K, v.y * K, v.z * K);
           mf.add(c);
         });
-        if (!r.susp) for (let i = 0, n = 1 + Math.ceil(r.L / 700); i < n; i++) for (const z of [60, r.pc - (m.kind === "gab" ? 60 : 110)]) {
+        if (!r.susp && m.kind !== "male") for (let i = 0, n = 1 + Math.ceil(r.L / 700); i < n; i++) for (const z of [60, r.pc - (m.kind === "gab" ? 60 : 110)]) {
           const c = cil(0.018, y0 * K, metal(m.kind === "gab" ? m.pux.cor : "preto"));
           c.position.set((50 + (r.L - 100) * i / (n - 1)) * K, y0 * K / 2, z * K);
           est.add(c);
@@ -531,6 +531,53 @@ var __spreadValues = (a, b) => {
       if (!enquadrado) enquadrar();
       sujo = 3;
     }
+    function cotasTodas(g, u) {
+      const r = u.r;
+      if (!r) return;
+      const y = (v) => (u.y + v) * K, t = (v) => String(Math.round(v)), put = (a, b, n, k) => {
+        const c = cota(a, b, n, k, 0.82);
+        c.traverse((o) => {
+          if (o.isLineSegments) {
+            o.material.depthTest = false;
+            o.renderOrder = 8;
+          }
+        });
+        g.add(c);
+      };
+      if (alvo === 0) {
+        const feito = {};
+        r.frentes.forEach((f) => {
+          const x = (f.x + Math.min(f.w * 0.22, 90)) * K, z2 = (f.z + 22) * K;
+          const k = Math.round(f.y) + "|" + Math.round(f.h) + "|" + f.sel[0];
+          if (!feito[k]) {
+            feito[k] = 1;
+            put([x, y(f.y), z2], [x, y(f.y + f.h), z2], t(f.h), [1, 0, 0]);
+          }
+        });
+        const baixo = r.frentes.filter((f) => !r.frentes.some((o) => o !== f && o.y < f.y - 5 && o.x < f.x + f.w - 5 && o.x + o.w > f.x + 5));
+        if (r.frentes.length > 1) baixo.forEach((f) => put([f.x * K, y(f.y + Math.min(40, f.h * 0.2)), (f.z + 22) * K], [(f.x + f.w) * K, y(f.y + Math.min(40, f.h * 0.2)), (f.z + 22) * K], t(f.w), [0, 1, 0]));
+        return;
+      }
+      const z = (r.pc + 4) * K, cols = {};
+      r.vaos.forEach((v) => {
+        const x = (v.x + v.w * 0.5) * K;
+        put([x, y(v.y0), z], [x, y(v.y1), z], t(v.y1 - v.y0), [1, 0, 0]);
+        (cols[v.i] = cols[v.i] || []).push(v);
+        if (v.pp) {
+          const xx = (v.x + v.w * 0.8) * K, yy = y(v.y0) + 4e-3;
+          put([xx, yy, 21 * K], [xx, yy, (21 + v.pp) * K], "P " + t(v.pp), [1, 0, 0]);
+        }
+      });
+      Object.values(cols).forEach((l) => {
+        const v = l.reduce((a, b) => b.y1 - b.y0 > a.y1 - a.y0 + 1 ? b : a), yy = y(v.y0 + (v.y1 - v.y0) * 0.22);
+        put([v.x * K, yy, z], [(v.x + v.w) * K, yy, z], t(v.w), [0, 1, 0]);
+      });
+      r.gavs.forEach((q) => {
+        const zz = (r.pc + (q.interna ? u.m.portas === "correr" ? 0 : 180 : 300) + 26) * K, f = r.frentes.find((o) => !q.interna && o.sel[0] === q.i && o.sel[1] === q.j), x = (q.x + 40) * K;
+        if (f) put([x, y(f.y), zz], [x, y(f.y + f.h), zz], t(f.h), [1, 0, 0]);
+        else put([x, y(q.y0), zz], [x, y(q.y0 + q.h), zz], t(q.h), [1, 0, 0]);
+      });
+    }
     function fazCotas() {
       if (cotasG) {
         cotasG.parent && cotasG.parent.remove(cotasG);
@@ -538,7 +585,7 @@ var __spreadValues = (a, b) => {
       }
       const { R: R2 } = ultimo, u = R2.us[selU] || R2.us[0];
       cotasG = new T.Group();
-      cotasG.visible = mostraCotas;
+      cotasG.visible = mostraCotas > 0;
       raiz.add(cotasG);
       if (!u) return;
       esc = Math.max(1, Math.max(bb[3] - bb[0], bb[4] - bb[1], bb[5]) / 1150);
@@ -551,6 +598,7 @@ var __spreadValues = (a, b) => {
       g.add(cota([0, yl, zf], [X, yl, zf], "".concat(u.L), [0, 1, 0]), cota([-dx, y0, zf], [-dx, y1, zf], "".concat(u.A), [1, 0, 0]));
       if (so) g.add(cota([X + 0.07, 0, zf], [X + 0.07, topo * K, zf], "".concat(Math.round(topo)), [1, 0, 0]));
       g.add(cota([X + (so ? 0.03 : -0.03), topo * K + 0.03, 0], [X + (so ? 0.03 : -0.03), topo * K + 0.03, u.P * K], "".concat(u.P), [1, 0, 0]));
+      if (mostraCotas === 2) cotasTodas(g, u);
     }
     function puxador(g, f, m, ef) {
       if (!f.px) return;
@@ -710,12 +758,13 @@ var __spreadValues = (a, b) => {
       tam,
       abrir: (v) => {
         alvo = v ? 1 : 0;
+        if (ultimo) fazCotas();
         sujo = 2;
       },
       aberto: () => alvo === 1,
       cotas: (v) => {
         mostraCotas = v;
-        if (cotasG) cotasG.visible = v;
+        if (ultimo) fazCotas();
         sujo = 2;
       },
       tampo: (v) => {

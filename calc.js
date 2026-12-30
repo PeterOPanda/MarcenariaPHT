@@ -47,7 +47,7 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
     ocu: { n: "Corrediça oculta", desc: 12 }
   };
   const PUX = { sob: "Sobreposto", perf: "Perfil", c45: "Corte 45°", toq: "Fecho-toque" };
-  const TIPOS = { gab: "Gabinete", base: "Balcão", aereo: "Aéreo", torre: "Torre", guarda: "Guarda-roupa", vao: "Espaço" };
+  const TIPOS = { gab: "Gabinete", base: "Balcão", aereo: "Aéreo", torre: "Torre", guarda: "Guarda-roupa", male: "Maleiro", vao: "Espaço" };
   const VAOS = { geladeira: ["Geladeira", 1850, 700], fogao: ["Fogão de piso", 880, 620], lava: ["Lava-louças", 820, 600], livre: ["Espaço livre", 850, 100] };
   const TRILHO = 85;
   const aberto = (t) => /^(nicho|forno|micro|aberto|cabide|gavi)$/.test(t);
@@ -99,7 +99,7 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
     var _a, _b;
     const med = ctx.med || p.med, e = m.ec, ef = m.ef, g = m.folga, tipo = m.kind || "gab";
     const correr = tipo === "guarda" && m.portas === "correr", ov = correr || m.frente === "sobre";
-    const cheio = /aereo|torre|guarda/.test(tipo), sobTampo = !cheio;
+    const cheio = /aereo|torre|guarda|male/.test(tipo), sobTampo = !cheio;
     const ext = m.sis !== "uma", tE = ext && ((_a = ctx.painE) != null ? _a : m.painE !== false) ? ef : 0, tD = ext && ((_b = ctx.painD) != null ? _b : m.painD !== false) ? ef : 0, tB = ext && m.painB ? ef : 0;
     const Lt = m.L, At = m.A, L = Lt - tE - tD, A = At - tB, P = m.P, n = m.cols.length;
     const REC = 15, FU = 6, CAN = 7, ZF = REC + FU;
@@ -115,7 +115,7 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
       partes.push(__spreadValues({ n: nome, k, c: r1(c), l: r1(l), e: esp, mat: mat[mt], mt, fita: ed, fm: ext && mt === "C" && !x2.grp ? m.corF : mat[mt], box }, x2));
     };
     const v = vao(med, P), susp = tipo === "aereo" || tipo === "gab" && m.mont === "susp";
-    const yBase = tipo === "aereo" ? m.y : susp ? m.topo - m.tampo.e - At : m.pe;
+    const yBase = tipo === "male" ? ctx.y || 0 : tipo === "aereo" ? m.y : susp ? m.topo - m.tampo.e - At : m.pe;
     const cE = v.xE === null ? null : v.xE + v.pE, cD = v.xD === null ? null : v.xD - v.pD;
     let x0;
     if (num(ctx.x)) x0 = ctx.x;
@@ -126,7 +126,7 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
     if (v.largura !== null && Lt > v.largura + 0.5) aviso("O móvel tem ".concat(Lt, " mm e o vão útil é de ").concat(Math.floor(v.largura), " mm."));
     else if (folE !== null && folE < -0.5 || folD !== null && folD < -0.5) aviso("Nesta posição o móvel invade a parede. Ajuste a posição ou a distância.");
     if (v.altura !== null && yBase + At + (sobTampo ? m.tampo.e : 0) > v.altura) aviso("O topo do móvel passa da altura útil do vão.");
-    else if (v.altura !== null && cheio && !susp && Math.hypot(At, P) > v.altura) aviso("Montado deitado, este móvel não consegue ser levantado neste pé-direito. Monte em pé no local ou reduza a altura.");
+    else if (v.altura !== null && cheio && !susp && Math.hypot(At, P) > v.altura) aviso("Montado deitado, este móvel não consegue ser levantado neste pé-direito. ".concat(tipo === "guarda" ? "Separe o maleiro em outro módulo, monte" : "Monte", " em pé no local ou reduza a altura."));
     if (yBase < 0) aviso("A altura do móvel é maior que a altura final do tampo: ele entraria no piso.");
     else if (tipo === "gab" && susp && yBase < 150) aviso("Sobram só ".concat(Math.round(yBase), " mm livres do piso ao móvel suspenso."));
     const util = L - 2 * e - (n - 1) * e, fixas = soma(m.cols.filter((c) => num(c.w)).map((c) => c.w)), livres = m.cols.filter((c) => !num(c.w)).length;
@@ -196,7 +196,7 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
       if (susp && q.y < 80 + e || q.y > A - 80) aviso("".concat(nome, " cai sobre a travessa de fixação. Será preciso recortar a travessa."));
       if (q.t === "tomada" || q.t === "registro") aviso("".concat(nome, " fica atrás do móvel."));
     });
-    const varoes = [], dicas = [], dica = (t, sel) => dicas.push({ t, sel });
+    const vaos = [], gavs = [], varoes = [], dicas = [], dica = (t, sel) => dicas.push({ t, sel });
     const alturaPux = (f) => Math.max(100, Math.min(f.h - 100, 1050 - yBase - tB - f.y));
     function dobra(fr, ponta, am, onde) {
       const tp = !ov ? "super" : ponta ? "reta" : "curva", fh = fr.h, fw = fr.w, kg = fw * fh * ef * 73e-8;
@@ -220,7 +220,8 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
         const gx = ov ? g / 2 : g, fx0 = xl + gx, fx1 = xr - gx;
         const ehF = !aberto(it2.t), porta = /^(porta|basc)/.test(it2.t), movel = ehF && !/^(fixa|cega)$/.test(it2.t);
         const pega = !porta ? "topo" : it2.t !== "basc" && h > 1e3 ? "meio" : tipo === "aereo" || yBase + yb >= 1200 ? "base" : "topo";
-        const px = puxDe(it2) === "c45" && pega === "meio" ? "toq" : puxDe(it2), ft = !sobTampo ? g / 2 : num(m.ft) ? m.ft : 5;
+        const px = puxDe(it2) === "c45" && (pega === "meio" || tipo === "male") ? "toq" : puxDe(it2), ft = !sobTampo ? g / 2 : num(m.ft) ? m.ft : 5;
+        const prats = [];
         let fy0 = yb + (!ov && base ? g : g / 2);
         let fy1 = yt - (!ov && topo ? g : ov && topo && (px !== "c45" || pega !== "topo") ? ft : g / 2);
         if (!ov && its[j + 1] && aberto(its[j + 1].t)) fy0 += e / 2;
@@ -230,8 +231,8 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
           if (px === "perf") fy1 -= m.pux.desc;
         }
         if (movel && pega === "base") {
-          if (px === "c45") fy0 += base && ov ? -m.pux.vao - g / 2 : m.pux.vao;
-          if (px === "perf" && !(base && ov)) fy0 += m.pux.desc;
+          if (px === "c45") fy0 += base && ov && susp ? -m.pux.vao - g / 2 : m.pux.vao;
+          if (px === "perf" && !(base && ov && susp)) fy0 += m.pux.desc;
         }
         const fh = fy1 - fy0, zf = ov ? pc : P - ef;
         let bb = null;
@@ -256,6 +257,11 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
           peca("Teto do nicho", "tni" + i, w, pc - ZF, e, "C", [1, 0, 0, 0], [xi, A - 2 * e, ZF, w, e, pc - ZF]);
           trav++;
         }
+        const profP = (max) => {
+          if (!num(it2.pp)) return max;
+          if (it2.pp > max) aviso("".concat(nm, ": a prateleira pode ter no máximo ").concat(Math.floor(max), " mm de profundidade aqui."), sel);
+          return Math.max(80, Math.min(max, it2.pp));
+        };
         const nf = it2.t === "porta2" ? 2 : ehF ? 1 : 0, perfV = px === "perf" && pega === "meio" ? m.pux.desc : 0;
         const fw = nf === 2 ? (fx1 - fx0 - g) / 2 - perfV : fx1 - fx0 - perfV;
         for (let f = 0; f < nf; f++) {
@@ -293,7 +299,8 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
           for (let k = 1; k <= np; k++) {
             const y = iy0 + vh2 * k / (np + 1) - e / 2;
             const ea = ligado(i - 1) ? cols[i - 1].x : xi, ez = ligado(i) ? cols[i + 1].x + cols[i + 1].w : xi + w, lp = ez - ea;
-            peca("Prateleira móvel", "pmv" + i, lp - 2, profUtil - 20, e, "C", [1, 0, 0, 0], [ea + 1, y, ZF, lp - 2, e, profUtil - 20]);
+            peca("Prateleira móvel", "pmv" + i, lp - 2, profP(profUtil - 20), e, "C", [1, 0, 0, 0], [ea + 1, y, ZF, lp - 2, e, profP(profUtil - 20)]);
+            prats.push([y, profP(profUtil - 20)]);
             if (lp > 900 && k === 1) dica("".concat(nm, ": prateleira com ").concat(Math.round(lp), " mm pode envergar com peso."), sel);
             ferr("sup", "Suporte de prateleira", 4, "un", "Ferragens");
             if (tem && cxC > xi && cxC < xi + w && y + e > A - desce - 60) aviso("".concat(nm, ": a prateleira bate na cuba ou no sifão."), sel);
@@ -301,12 +308,14 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
           if (fw > 600) aviso("".concat(nm, ": porta com ").concat(Math.round(fw), " mm de largura. Duas portas pesam menos nas dobradiças."), sel);
         }
         if (it2.t === "nicho") for (let k = 1; k <= (it2.prat || 0); k++) {
-          peca("Prateleira fixa", "pfx" + i, w, pc - ZF, e, "C", [1, 0, 0, 0], [xi, iy0 + (iy1 - iy0) * k / (it2.prat + 1) - e / 2, ZF, w, e, pc - ZF]);
+          peca("Prateleira fixa", "pfx" + i, w, profP(pc - ZF), e, "C", [1, 0, 0, 0], [xi, iy0 + (iy1 - iy0) * k / (it2.prat + 1) - e / 2, ZF, w, e, profP(pc - ZF)]);
           trav++;
+          prats.push([iy0 + (iy1 - iy0) * k / (it2.prat + 1) - e / 2, profP(pc - ZF)]);
         }
         const ia = base ? e : yb + e / 2, iz = topo ? A - e : yt - e / 2;
         if (it2.t === "aberto") for (let k = 1; k <= (it2.prat || 0); k++) {
-          peca("Prateleira móvel", "pmv" + i, w - 2, profUtil - 20, e, "C", [1, 0, 0, 0], [xi + 1, ia + (iz - ia) * k / (it2.prat + 1) - e / 2, ZF, w - 2, e, profUtil - 20]);
+          peca("Prateleira móvel", "pmv" + i, w - 2, profP(profUtil - 20), e, "C", [1, 0, 0, 0], [xi + 1, ia + (iz - ia) * k / (it2.prat + 1) - e / 2, ZF, w - 2, e, profP(profUtil - 20)]);
+          prats.push([ia + (iz - ia) * k / (it2.prat + 1) - e / 2, profP(profUtil - 20)]);
           ferr("sup", "Suporte de prateleira", 4, "un", "Ferragens");
         }
         if (it2.t === "cabide") {
@@ -322,7 +331,7 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
           const q = it2.q || 1, hq = (iz - ia) / q, cal = comPorta(c) ? 1 : 0;
           if (hq < 110) aviso("".concat(nm, ": gavetas internas com ").concat(Math.round(hq), " mm de altura cada. Aumente a altura do item ou reduza a quantidade."), sel);
           for (let k = 0; k < q; k++) {
-            gaveta(ia + hq * k - 15, ia + hq * (k + 1) + (k === q - 1 ? 10 : 0), null, id + "g" + k, pc - 20, xi + 15 * cal, w - 30 * cal, true);
+            gaveta(ia + hq * k - 15, ia + hq * (k + 1), null, id + "g" + k, pc - 20, xi + 15 * cal, w - 30 * cal, true);
             if (cal) {
               const lc = Math.floor(profUtil - 25);
               [xi, xi + w - 15].forEach((cx) => peca("Calço de corrediça", "calco", lc, 60, 15, "C", [0, 0, 0, 0], [cx, ia + hq * k + 15, ZF, 15, 60, lc]));
@@ -340,6 +349,7 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
           const it15 = 15, inn = wb - 2 * it15, G = { grp };
           if (hu < 60) aviso("".concat(nm, ": a gaveta fica rasa demais no espaço que tem. Aumente a altura deste item."), sel);
           if (inn < 120) aviso("".concat(nm, ": gaveta estreita demais (").concat(Math.round(inn), " mm internos)."), sel);
+          gavs.push({ i, j, x: bx, w: wb, y0: by, h: hb, util: hb - 14, frente: interna ? null : fh, len: lg, interna: !!interna });
           const topoG = by + hb, noModulo = tem && cxC > xi2 && cxC < xi2 + w2;
           const bateCuba = noModulo && desce > 0 && topoG > A - desce - 5;
           const bateSif = noModulo && topoG > A - desce - 220;
@@ -374,6 +384,11 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
             __spreadProps(__spreadValues({}, G), { U: cabe ? { x: cx - uw / 2, w: uw, d: ud - it15 } : null, nota: cabe ? "Recorte em U de ".concat(Math.round(uw), " × ").concat(Math.round(ud), " mm na traseira") : "" })
           );
           hw._gav = (hw._gav || 0) + 1;
+        }
+        if (it2.t !== "gaveta" && it2.t !== "gavi" && !/^(fixa|cega)$/.test(it2.t)) {
+          const sep = (a, b) => a && b && (aberto(a.t) || aberto(b.t)), de = base ? e : sep(it2, its[j + 1]) ? yb + e / 2 : yb, ate = topo ? A - e - (it2.t === "nicho" && !cheio ? e : 0) : sep(it2, its[j - 1]) ? yt - e / 2 : yt;
+          const l = prats.sort((a, b) => a[0] - b[0]), y0s = [de, ...l.map((q) => q[0] + e)], y1s = [...l.map((q) => q[0]), ate];
+          y0s.forEach((a, k) => vaos.push({ i, j, x: xi, w, y0: a, y1: y1s[k], pp: k ? l[k - 1][1] : null, tubo: it2.t === "cabide" ? iz - 60 - ia : null }));
         }
         yt = yb;
       });
@@ -426,6 +441,15 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
       b.x += tE;
       b.y += tB;
     });
+    gavs.forEach((b) => {
+      b.x += tE;
+      b.y0 += tB;
+    });
+    vaos.forEach((b) => {
+      b.x += tE;
+      b.y0 += tB;
+      b.y1 += tB;
+    });
     const vh = m.veioF !== "v" && At <= 1815, npn = (tE ? 1 : 0) + (tD ? 1 : 0) + (tB ? 1 : 0);
     const painel = (nome, x2) => peca(nome, "pext", vh ? P : At, vh ? At : P, ef, "F", vh ? [vis, 0, 1, 0] : [1, 0, vis, 0], [x2, 0, 0, ef, At, P], { eixo: vh ? 2 : 1 });
     if (tE) painel("Painel externo lateral", 0);
@@ -439,7 +463,8 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
     };
     if (m.fechE && folE !== null) fecho("esquerdo", folE, lista(med.esq), v.pE);
     if (m.fechD && folD !== null) fecho("direito", folD, lista(med.dir), v.pD);
-    if (!susp) ferr("pe", "Pé regulável", 2 * (1 + Math.ceil(L / 700)), "un", "Ferragens");
+    if (tipo === "male") ferr("uniao", "Parafuso de união entre módulos", 4, "un", "Ferragens");
+    else if (!susp) ferr("pe", "Pé regulável", 2 * (1 + Math.ceil(L / 700)), "un", "Ferragens");
     const nd = Object.values(hw).filter((h) => h.k && h.k.startsWith("dob")).reduce((s, h) => s + h.q, 0), ng = hw._gav || 0;
     delete hw._gav;
     ferr("par45", "Parafuso 4,0 × 45 mm (caixa)", trav * 4 + ng * 8, "un", "Fixação e consumo");
@@ -448,12 +473,12 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
     ferr("bucha", "Bucha e parafuso para parede", (susp ? 2 : 1) * Math.max(2, 1 + Math.ceil((L - 100) / 400)), "un", "Fixação e consumo");
     ferr("cola", "Cola para madeira", 1, "un", "Fixação e consumo");
     ferr("sil", "Silicone antifungo", 1, "un", "Fixação e consumo");
-    return { L: Lt, A: At, P, pc, tB, ext, yBase, x0, vao: v, folE, folD, tipo, susp, tE, varoes, dicas, partes, frentes, furos, hw: Object.values(hw), avisos: avisos.filter((a, i) => avisos.findIndex((b) => b.t === a.t) === i), cols, cuba: { tem, x: cxC + tE, z: czC, desce }, pts: pts.map((q) => __spreadProps(__spreadValues({}, q), { x: q.x + tE, y: q.y + tB })), topo: yBase + At + (sobTampo ? m.tampo.e : 0) };
+    return { L: Lt, A: At, P, pc, tB, ext, yBase, x0, vao: v, folE, folD, tipo, susp, tE, vaos, gavs, pMax: Math.floor(profUtil - 20), e, varoes, dicas, partes, frentes, furos, hw: Object.values(hw), avisos: avisos.filter((a, i) => avisos.findIndex((b) => b.t === a.t) === i), cols, cuba: { tem, x: cxC + tE, z: czC, desce }, pts: pts.map((q) => __spreadProps(__spreadValues({}, q), { x: q.x + tE, y: q.y + tB })), topo: yBase + At + (sobTampo ? m.tampo.e : 0) };
   }
   const FORMAS = { I: ["A"], LD: ["A", "B"], LE: ["A", "C"], U: ["A", "B", "C"] };
   const PAREDE = { A: "Principal", B: "Direita", C: "Esquerda" }, CHMED = { A: "med", B: "medB", C: "medC" };
   const paredes = (p) => FORMAS[p.forma || "I"] || FORMAS.I;
-  const kindDe = (m) => m.kind || "gab", ehAlto = (m) => kindDe(m) === "aereo";
+  const kindDe = (m) => m.kind || "gab", ehAlto = (m) => /aereo|male/.test(kindDe(m)), baseDe = (p, m) => p.movs.find((q) => q.id && q.id === m.sobre);
   function faltasProj(p) {
     const f = [];
     const ws = paredes(p);
@@ -466,6 +491,14 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
   }
   function posicionar(p) {
     const ws = paredes(p), lim = {}, canto = num(p.canto) ? p.canto : 50, us = p.movs.map((m, i) => ({ m, i, par: ws.includes(m.par) ? m.par : "A", alto: ehAlto(m) }));
+    p.movs.forEach((m) => {
+      const b = m.kind === "male" && baseDe(p, m);
+      if (b) {
+        m.L = b.L;
+        m.P = b.P;
+        m.par = b.par;
+      }
+    });
     us.forEach((u) => {
       const k = kindDe(u.m);
       u.P = u.m.P;
@@ -484,7 +517,7 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
       };
       const direita = w === "C" || w === "A" && (cE === null ? cD !== null : p.forma === "LD");
       [false, true].forEach((alto) => {
-        const fl = meus.filter((u) => u.alto === alto);
+        const fl = meus.filter((u) => u.alto === alto && kindDe(u.m) !== "male");
         if (!fl.length) return;
         const res = reserva(alto), a = fl[0], z = fl[fl.length - 1], tot = soma(fl.map((u) => u.L + (u.m.antes || 0)));
         let x = direita ? cD - res - tot - (w === "A" && z.m.fechD ? 20 : 0) : cE !== null ? cE + res + (w !== "B" && a.m.fechE ? 20 : 0) : -tot / 2;
@@ -522,6 +555,16 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
         u.x = m.pos === "esq" && cE !== null ? cE + m.dist : m.pos === "dir" && cD !== null ? cD - m.dist - m.L : (cE !== null && cD !== null ? (cE + cD) / 2 : 0) - m.L / 2;
       });
     });
+    us.filter((u) => kindDe(u.m) === "male").forEach((u) => {
+      const b = us.find((o) => o.m === baseDe(p, u.m));
+      if (b) {
+        u.x = b.x;
+        u.y = b.y + b.A;
+      } else {
+        u.x = 0;
+        u.y = 2e3;
+      }
+    });
     return { us, lim, ws, canto };
   }
   function montagem(p, mats) {
@@ -557,7 +600,7 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
     us.forEach((u) => {
       if (kindDe(u.m) === "vao") return;
       const pn = (v, l) => v === "auto" ? !escondido(u, l) : v !== false;
-      u.r = calc(p, mats, u.m, { med: p[CHMED[u.par]], x: u.x, painE: pn(u.m.painE, "E"), painD: pn(u.m.painD, "D") });
+      u.r = calc(p, mats, u.m, { med: p[CHMED[u.par]], x: u.x, y: u.y, painE: pn(u.m.painE, "E"), painD: pn(u.m.painD, "D") });
       const pre = us.length > 1 ? u.nome + ": " : "";
       u.r.avisos.forEach((a) => avisos.push({ t: pre + (pre ? a.t[0].toLowerCase() + a.t.slice(1) : a.t), u: u.i, sel: a.sel }));
       u.r.dicas.forEach((a) => dicas.push({ t: pre + (pre ? a.t[0].toLowerCase() + a.t.slice(1) : a.t), u: u.i, sel: a.sel }));
@@ -643,9 +686,61 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
     const m = __spreadProps(__spreadValues({}, g), { kind, par: "A", antes: 0, painE: "auto", painD: "auto" });
     if (kind === "base") return __spreadProps(__spreadValues({}, m), { L: 800, A: 780, P: 580, pe: 100, mont: "pes", cols: umaCol(it("porta2", null, { prat: 1 })) });
     if (kind === "aereo") return __spreadProps(__spreadValues({}, m), { L: 800, A: 700, P: 350, y: 1500, cols: umaCol(it("porta2", null, { prat: 1 })) });
+    if (kind === "male") return __spreadProps(__spreadValues({}, m), { L: 1700, A: 380, P: 580, cols: umaCol(it("porta2")) });
     if (kind === "torre") return __spreadProps(__spreadValues({}, m), { L: 650, A: 2100, P: 580, pe: 100, mont: "pes", cols: umaCol(it("porta2", 440, { prat: 0 }), it("micro", 400), it("forno", 600), it("gaveta"), it("gaveta")) });
     if (kind === "guarda") return __spreadProps(__spreadValues({}, m), { L: 1700, A: 2200, P: 580, pe: 100, mont: "pes", portas: "abrir", folhas: 2, cols: interior(2, "porta2") });
     return { kind: "vao", vao: "geladeira", L: 900, P: 700, A: 1850, par: "A", antes: 0 };
+  }
+  const idMov = () => "m" + Math.random().toString(36).slice(2, 9);
+  function separaMaleiro(movs, i) {
+    const m = movs[i];
+    if (m.kind !== "guarda" || movs.some((q) => q.kind === "male" && q.sobre === m.id)) return -1;
+    m.id = m.id || idMov();
+    const tem = (c) => c.itens.length > 1 && c.itens[0].t === "aberto" && num(c.itens[0].h), hs = m.cols.filter(tem).map((c) => c.itens[0].h), h = (hs.length ? Math.max(...hs) : 350) + 2 * m.ec, util = (m.L - 60) / m.cols.length;
+    if (m.A - h < 1e3) return -1;
+    const a = padrao("male", m);
+    Object.assign(a, { id: idMov(), sobre: m.id, L: m.L, P: m.P, par: m.par, A: h, fechE: m.fechE, fechD: m.fechD, painE: m.painE, painD: m.painD, cols: m.cols.map((c) => ({ w: c.w, itens: [it(c.porta && c.porta !== "nenhuma" ? c.porta : (c.w || util) < 480 ? "portaE" : "porta2")] })) });
+    m.cols.forEach((c) => {
+      if (tem(c)) c.itens.shift();
+      if (c.itens.every((q) => num(q.h))) (c.itens.find((q) => q.t === "cabide") || c.itens[c.itens.length - 1]).h = null;
+    });
+    m.A -= h;
+    movs.splice(i + 1, 0, a);
+    return i + 1;
+  }
+  function juntaMaleiro(movs, i) {
+    const m = movs[i], j = movs.findIndex((q) => q.kind === "male" && q.sobre === m.id);
+    if (j < 0) return false;
+    const a = movs[j];
+    m.A += a.A;
+    m.cols.forEach((c) => c.itens.unshift(it("aberto", a.A - 2 * m.ec)));
+    movs.splice(j, 1);
+    return true;
+  }
+  function parteGuarda(movs, i) {
+    const m = movs[i], n = m.cols.length;
+    if (m.kind !== "guarda" || n < 2) return false;
+    const tinha = juntaMaleiro(movs, i), k = Math.ceil(n / 2), b = JSON.parse(JSON.stringify(m));
+    b.id = idMov();
+    b.cols = b.cols.slice(k);
+    m.cols = m.cols.slice(0, k);
+    [m, b].forEach((q) => {
+      if (q.cols.every((c) => num(c.w))) q.cols[0].w = null;
+    });
+    b.L = Math.floor(m.L * (n - k) / n);
+    m.L -= b.L;
+    b.antes = 0;
+    b.fechE = false;
+    m.fechD = false;
+    if (m.portas === "correr") [m, b].forEach((q) => {
+      q.folhas = 2;
+    });
+    movs.splice(i + 1, 0, b);
+    if (tinha) {
+      separaMaleiro(movs, i + 1);
+      separaMaleiro(movs, i);
+    }
+    return true;
   }
   const INTERIOR = [() => [it("aberto", 350), it("cabide")], () => [it("aberto", 350), it("cabide", 950), it("gavi", 540, { q: 3 }), it("aberto", null, { prat: 1 })], () => [it("aberto", 350), it("aberto", null, { prat: 4 })]];
   function interior(n, porta) {
@@ -764,6 +859,7 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
       }
       movs.push(m);
     }
+    if (o.male) for (let i = movs.length - 1; i >= 0; i--) separaMaleiro(movs, i);
     return { movs, erros: R < 400 ? ["O espaço é curto para um guarda-roupa."] : [] };
   }
   function encaixar(itens, W, H, k, ordem, corte) {
@@ -841,6 +937,6 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
     const usado = total - soma(li.filter((l) => l.usada !== void 0 && l.t !== null).map((l) => l.t - l.usada * l.p));
     return { li, total, usado, semPreco };
   }
-  root.M = { TIPOS, VAOS, FORMAS, PAREDE, CHMED, GERAIS, paredes, faltasProj, limites, montagem, padrao, interior, gaveteiro: GAVETEIRO, gerarCozinha, gerarGuarda, aberto, num, soma, CHAPA, MATS, TAMPOS, DOB, COR, PUX, PONTOS, angulo, perda, faltas, vao, calc, plano, custo, faixa };
+  root.M = { separaMaleiro, juntaMaleiro, parteGuarda, TIPOS, VAOS, FORMAS, PAREDE, CHMED, GERAIS, paredes, faltasProj, limites, montagem, padrao, interior, gaveteiro: GAVETEIRO, gerarCozinha, gerarGuarda, aberto, num, soma, CHAPA, MATS, TAMPOS, DOB, COR, PUX, PONTOS, angulo, perda, faltas, vao, calc, plano, custo, faixa };
   if (typeof module !== "undefined") module.exports = root.M;
 })(typeof window !== "undefined" ? window : globalThis);

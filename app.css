@@ -912,3 +912,22 @@ dialog:not([open]) {
   height: 100%;
   opacity: 0;
 }
+.tec {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  background: var(--sup);
+  padding: 10px;
+  border-radius: 6px;
+}
+.tec svg {
+  width: 100%;
+  height: auto;
+  max-height: 78vh;
+  display: block;
+}
+@media (max-width:600px) {
+  .tec {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
