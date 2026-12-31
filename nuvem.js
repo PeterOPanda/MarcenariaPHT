@@ -212,7 +212,7 @@
   const ligada = () => !!(C.repo && C.token);
   window.claude = { use: async (n) => n === "downloads" ? downloads : !ligada() ? null : n === "db" ? db : n === "assets" ? assets : null };
   window.MPHT = {
-    versao: "8 de 30/12/2026",
+    versao: "9 de 30/12/2026",
     espera: 5e3,
     foto: async (id) => {
       try {

@@ -576,8 +576,7 @@ body.apr #palco {
 }
 .cores [aria-pressed=true],
 #apresenta .cores [aria-pressed=true] {
-  outline: 3px solid var(--laser);
-  outline-offset: 2px;
+  box-shadow: 0 0 0 2px var(--bg), 0 0 0 5px var(--laser);
 }
 .elev {
   display: flex;

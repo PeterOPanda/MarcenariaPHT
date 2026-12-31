@@ -67,7 +67,7 @@ label.k{display:flex;gap:10px;align-items:center;min-height:44px}
 body.apr #topo,body.apr #painel{display:none}body.apr #palco{height:100%}
 #apresenta{position:absolute;left:0;right:0;bottom:0;padding:14px 16px;background:linear-gradient(#17191b00,#17191bcc 40%);color:#fff}
 #apresenta .cores button{border:2px solid #fff6}
-.cores{display:flex;gap:8px;flex-wrap:wrap}.cores button{width:44px;height:44px;border-radius:50%;padding:0;border:2px solid var(--fio)}.cores [aria-pressed=true],#apresenta .cores [aria-pressed=true]{outline:3px solid var(--laser);outline-offset:2px}
+.cores{display:flex;gap:8px;flex-wrap:wrap}.cores button{width:44px;height:44px;border-radius:50%;padding:0;border:2px solid var(--fio)}.cores [aria-pressed=true],#apresenta .cores [aria-pressed=true]{box-shadow:0 0 0 2px var(--bg),0 0 0 5px var(--laser)}
 .elev{display:flex;gap:4px;background:var(--fio);border:4px solid var(--fio);border-radius:4px;height:190px}
 .elev>div{display:flex;flex-direction:column;gap:4px}
 .elev button{border:0;border-radius:2px;padding:2px;min-height:0;font-size:14px;line-height:1.1;background:var(--campo);overflow:hidden}

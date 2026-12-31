@@ -85,7 +85,7 @@ function calc(p, mats, m = p.movs[0], ctx = {}) {
   const Lt = m.L, At = m.A, L = Lt - tE - tD, A = At - tB, P = m.P, n = m.cols.length;
   const REC = 15, FU = 6, CAN = 7, ZF = REC + FU;
   const pc = correr ? P - TRILHO : ov ? P - ef : P;                 // profundidade da caixa
-  const avisos = [], partes = [], frentes = [], furos = [], hw = {};
+  const avisos = [], dicas = [], dica = (t, sel) => dicas.push({ t, sel }), partes = [], frentes = [], furos = [], hw = {};
   const aviso = (t, sel) => avisos.push({ t, sel });
   const mat = { C: ext ? m.corI || 'branco' : m.corC, F: m.corF, B: m.corB };
   const ferr = (k, nome, q, un, grupo) => { (hw[k] = hw[k] || { k, n: nome, q: 0, un, grupo }).q += q; };
@@ -147,14 +147,20 @@ function calc(p, mats, m = p.movs[0], ctx = {}) {
   cols.slice(1).forEach(c => { if (ligado(c.i - 1)) return; peca('Divisória', 'div', A - 2 * e, pc - ZF, e, 'C', [1, 0, 0, 0], [c.x - e, e, ZF, e, A - 2 * e, pc - ZF]); trav++; });
 
   // Cuba
-  const cb = m.cuba, tem = sobTampo && cb.t !== 'nenhuma', cubaCol = cols[cb.col];
-  const cxC = cubaCol ? cubaCol.x + cubaCol.w / 2 : L / 2, entra = tem && cb.t !== 'apoio', czC = entra ? cb.p / 2 + 60 : Math.max(cb.p / 2 + 60, P / 2);
+  const cb = m.cuba, tem = sobTampo && cb.t !== 'nenhuma', livreC = cb.col === -2, mxC = livreC && num(cb.mx) ? cb.mx - tE : null;
+  const cubaCol = livreC ? cols.find(c => mxC !== null && mxC >= c.x && mxC <= c.x + c.w) : cols[cb.col], cxC = mxC !== null ? mxC : cubaCol ? cubaCol.x + cubaCol.w / 2 : L / 2, entra = tem && cb.t !== 'apoio', czC = livreC && num(cb.mz) ? cb.mz : entra ? cb.p / 2 + 60 : Math.max(cb.p / 2 + 60, P / 2);
   const desce = !tem || cb.t === 'apoio' ? 0 : cb.t === 'semi' ? cb.h * 0.5 : cb.t === 'esculpida' ? Math.max(0, cb.h - m.tampo.e) : cb.h;
   if (tem && desce > e) cols.slice(1).forEach(c => { if (!ligado(c.i - 1) && Math.abs(c.x - e / 2 - cxC) < cb.l / 2 + 10) aviso('A cuba passa sobre uma divisória. Mude a cuba de módulo ou rebaixe a divisória.'); });
   // cuba que entra na caixa: sai a travessa horizontal de trás; a de fixação na parede mantém a rigidez
   if (desce > 0) { partes.splice(partes.findIndex(q => q.k === 'trt'), 1); trav--; if (czC + cb.p / 2 > pc - 80) aviso('A cuba bate na travessa da frente. Aumente a profundidade do móvel ou use uma cuba menor.'); }
   else if (tem && czC + cb.p / 2 > P - 20) aviso('A cuba fica muito perto da frente para esta profundidade.');
   if (tem && cubaCol && cb.l > cubaCol.w && desce > 0) aviso('A cuba é mais larga que o módulo onde está.');
+
+  if (tem && livreC) {
+    if (cxC + tE - cb.l / 2 < 20 || cxC + tE + cb.l / 2 > Lt - 20) aviso('Nesta posição a cuba passa da lateral do móvel ou fica a menos de 20 mm dela.');
+    if (czC - cb.p / 2 < 20) aviso('Nesta posição a cuba encosta na parede do fundo.');
+    else if (czC - cb.p / 2 < 55) dica(`Entre a cuba e a parede sobram ${Math.round(czC - cb.p / 2)} mm. Confira se a torneira cabe.`);
+  }
 
   // Pontos na parede, em coordenadas do móvel
   const pts = (med.pts || []).filter(q => num(q.x) && num(q.y)).map(q => ({ t: q.t, x: (q.sx === 'e' ? -q.x : q.x) - x0 - tE, y: (q.sy === 'b' ? -q.y : q.y) - v.pisoY - yBase - tB }));
@@ -168,7 +174,7 @@ function calc(p, mats, m = p.movs[0], ctx = {}) {
   });
 
   // Dobradiças de uma porta: tipo pela posição, quantidade pela altura e pelo peso
-  const vaos = [], gavs = [], varoes = [], dicas = [], dica = (t, sel) => dicas.push({ t, sel });
+  const vaos = [], gavs = [], varoes = [];
   const alturaPux = f => Math.max(100, Math.min(f.h - 100, 1050 - yBase - tB - f.y)); // puxador a uns 1.050 mm do piso
   function dobra(fr, ponta, am, onde) {
     const tp = !ov ? 'super' : ponta ? 'reta' : 'curva', fh = fr.h, fw = fr.w, kg = fw * fh * ef * 730e-9;
@@ -186,6 +192,8 @@ function calc(p, mats, m = p.movs[0], ctx = {}) {
     const its = c.itens, hF = soma(its.filter(t => num(t.h)).map(t => t.h)), hL = its.filter(t => !num(t.h)).length;
     const hA = hL ? (y1R - y0R - hF) / hL : 0, nm = `Módulo ${i + 1}`;
     if (!hL && Math.abs(hF - (y1R - y0R)) > 0.5) aviso(`${nm}: as alturas somam ${hF} mm e o espaço é ${y1R - y0R} mm. Deixe um item no automático.`, [i, 0]);
+    // prateleira fixa entre dois itens: sempre junto de vão aberto e, por padrão, embaixo das portas
+    const sep = k => k >= 0 && k < its.length - 1 && (aberto(its[k].t) || aberto(its[k + 1].t) || (/^porta/.test(its[k].t) && its[k].pb !== false));
     let yt = y1R;
     its.forEach((it, j) => {
       const h = Math.max(30, num(it.h) ? it.h : hA), yb = yt - h, id = i + '-' + j, sel = [i, j], topo = yt === y1R, base = j === its.length - 1;
@@ -196,8 +204,8 @@ function calc(p, mats, m = p.movs[0], ctx = {}) {
       const px = puxDe(it) === 'c45' && (pega === 'meio' || tipo === 'male') ? 'toq' : puxDe(it), ft = !sobTampo ? g / 2 : num(m.ft) ? m.ft : 5; // ft: folga entre a frente e o tampo
       const prats = []; // [altura, profundidade] de cada prateleira do item
       let fy0 = yb + (!ov && base ? g : g / 2); let fy1 = yt - (!ov && topo ? g : ov && topo && (px !== 'c45' || pega !== 'topo') ? ft : g / 2);
-      if (!ov && its[j + 1] && aberto(its[j + 1].t)) fy0 += e / 2;      // frente embutida respeita a prateleira do nicho
-      if (!ov && its[j - 1] && aberto(its[j - 1].t)) fy1 -= e / 2;
+      if (!ov && sep(j)) fy0 += e / 2;      // frente embutida respeita a prateleira do nicho
+      if (!ov && sep(j - 1)) fy1 -= e / 2;
       if (movel && pega === 'topo') { if (px === 'c45') fy1 -= m.pux.vao; if (px === 'perf') fy1 -= m.pux.desc; }
       // aéreo: a porta desce abaixo da caixa e a própria borda vira a pega
       if (movel && pega === 'base') { if (px === 'c45') fy0 += base && ov && susp ? -m.pux.vao - g / 2 : m.pux.vao; if (px === 'perf' && !(base && ov && susp)) fy0 += m.pux.desc; }
@@ -206,18 +214,18 @@ function calc(p, mats, m = p.movs[0], ctx = {}) {
       // Nas gavetas entra só quando o vão deixaria ver o interior (corte 45° ou perfil).
       let bb = null;
       if (movel && m.band !== false && (sobTampo || (px === 'c45' && pega === 'topo'))) {
-        const cima = its[j - 1], ab = fy1 - (px === 'c45' && pega === 'topo' ? ef : 0), teto = topo ? A - e : aberto(cima.t) ? yt - e / 2 : yt + 12;
-        const vaza = topo ? ab < (ov ? A - e + 3 : A - e - 8) : (aberto(cima.t) ? ab < yt - e / 2 - 5 : yt - ab > 8);
+        const cima = its[j - 1], ab = fy1 - (px === 'c45' && pega === 'topo' ? ef : 0), teto = topo ? A - e : sep(j - 1) ? yt - e / 2 : yt + 12;
+        const vaza = topo ? ab < (ov ? A - e + 3 : A - e - 8) : (sep(j - 1) ? ab < yt - e / 2 - 5 : yt - ab > 8);
         if (it.t !== 'gaveta' || vaza) {
           bb = Math.min(ab - (it.t === 'gaveta' ? 12 : 20), teto - (it.t === 'gaveta' ? 40 : 50)); bb = teto - Math.ceil(teto - bb);
           peca('Bandeira', 'bnd' + i, w, teto - bb, ef, 'F', [1, 0, 0, 0], [xi, bb, zf - ef, w, teto - bb, ef], { nota: 'Fixar entre as laterais, rente à frente da caixa' + (ov ? '' : ', atrás da porta') }); trav++;
         }
       }
       if (h < 100 && ehF) aviso(`${nm}: frente com só ${Math.round(h)} mm de altura.`, sel);
-      const iy0 = base ? e : yb, iy1 = topo ? A - e : yt;
+      const iy0 = base ? e : sep(j) ? yb + e / 2 : yb, iy1 = topo ? A - e : sep(j - 1) ? yt - e / 2 : yt;
       const viz = its[j + 1];
       // prateleira fixa separando nichos
-      if (viz && (aberto(it.t) || aberto(viz.t))) { peca('Prateleira fixa', 'pfx' + i, w, pc - ZF, e, 'C', [1, 0, 0, 0], [xi, yb - e / 2, ZF, w, e, pc - ZF]); trav++; }
+      if (sep(j)) { peca('Prateleira fixa', 'pfx' + i, w, pc - ZF, e, 'C', [1, 0, 0, 0], [xi, yb - e / 2, ZF, w, e, pc - ZF]); trav++; }
       if (it.t === 'nicho' && topo && !cheio) { peca('Teto do nicho', 'tni' + i, w, pc - ZF, e, 'C', [1, 0, 0, 0], [xi, A - 2 * e, ZF, w, e, pc - ZF]); trav++; }
       // profundidade escolhida para as prateleiras deste item; sem escolha, usa o máximo
       const profP = max => { if (!num(it.pp)) return max; if (it.pp > max) aviso(`${nm}: a prateleira pode ter no máximo ${Math.floor(max)} mm de profundidade aqui.`, sel); return Math.max(80, Math.min(max, it.pp)); };
@@ -299,9 +307,12 @@ function calc(p, mats, m = p.movs[0], ctx = {}) {
         gavs.push({ i, j, x: bx, w: wb, y0: by, h: hb, util: hb - 14, frente: interna ? null : fh, len: lg, interna: !!interna });
         const topoG = by + hb, noModulo = tem && cxC > xi && cxC < xi + w;
         const bateCuba = noModulo && desce > 0 && topoG > A - desce - 5;
-        const bateSif = noModulo && topoG > A - desce - 220;
+        const fechada = its.some((q, k) => k < j && sep(k)); // com prateleira fixa acima, o sifão fica no vão das portas
+        const alcanca = noModulo && topoG > A - desce - 220, bateSif = alcanca && !fechada;
         const ponto = atras.find(q => q.t === 'esgoto' && q.x > xi && q.x < xi + w && q.y > by - 30 && q.y < topoG + 60);
         const autoU = !interna && (bateSif || !!ponto), U = !interna && (it.u === 's' || (it.u !== 'n' && autoU));
+        if (U && fechada) furos.push({ n: `Recorte na prateleira fixa acima da gaveta do módulo ${i + 1}`, t: 'para a passagem do sifão; marcar no local pela saída de esgoto', q: 1 });
+        if (!interna && alcanca && fechada && !ponto && !it.u) dica(`${nm}: a gaveta saiu inteira porque o sifão fica acima da prateleira. Se a saída de esgoto for mais baixa, escolha "Sim" no recorte em U.`, sel);
         if (it.u === 'n' && autoU) aviso(`${nm}: esta gaveta deve bater no sifão ou na cuba sem o recorte em U.`, sel);
         const uw = bateCuba ? cb.l + 40 : m.uw, ud = Math.min(lg, (bateCuba ? czC + cb.p / 2 + 20 : tem && noModulo ? czC + 80 : 160) - zb);
         const cx = (noModulo ? cxC : ponto ? ponto.x : xi + w / 2) - bx - it15;
@@ -324,7 +335,7 @@ function calc(p, mats, m = p.movs[0], ctx = {}) {
         hw._gav = (hw._gav || 0) + 1;
       }
       if (it.t !== 'gaveta' && it.t !== 'gavi' && !/^(fixa|cega)$/.test(it.t)) {
-        const sep = (a, b) => a && b && (aberto(a.t) || aberto(b.t)), de = base ? e : sep(it, its[j + 1]) ? yb + e / 2 : yb, ate = topo ? A - e - (it.t === 'nicho' && !cheio ? e : 0) : sep(it, its[j - 1]) ? yt - e / 2 : yt;
+        const de = iy0, ate = iy1 - (topo && it.t === 'nicho' && !cheio ? e : 0);
         const l = prats.sort((a, b) => a[0] - b[0]), y0s = [de, ...l.map(q => q[0] + e)], y1s = [...l.map(q => q[0]), ate];
         y0s.forEach((a, k) => vaos.push({ i, j, x: xi, w, y0: a, y1: y1s[k], pp: k ? l[k - 1][1] : null, tubo: it.t === 'cabide' ? iz - 60 - ia : null }));
       }

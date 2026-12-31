@@ -544,6 +544,11 @@ var __spreadValues = (a, b) => {
         });
         g.add(c);
       };
+      if (r.cuba.tem && mostraTampo && alvo === 0) {
+        const yy = y(r.A + u.m.tampo.e) + 6e-3, cx = r.cuba.x * K, cz = r.cuba.z * K;
+        put([0, yy, cz], [cx, yy, cz], t(r.cuba.x), [0, 0, 1]);
+        put([cx, yy, 0], [cx, yy, cz], t(r.cuba.z), [1, 0, 0]);
+      }
       if (alvo === 0) {
         const feito = {};
         r.frentes.forEach((f) => {
@@ -770,6 +775,7 @@ var __spreadValues = (a, b) => {
       tampo: (v) => {
         mostraTampo = v;
         if (tampoG) tampoG.visible = v;
+        if (ultimo) fazCotas();
         R.shadowMap.needsUpdate = true;
         sujo = 2;
       },

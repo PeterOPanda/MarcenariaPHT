@@ -199,6 +199,9 @@ window.criarCena = function (el, aoTocar) {
   // medidas de cada parte do móvel selecionado: frentes com ele fechado, interior com ele aberto
   function cotasTodas(g, u) {
     const r = u.r; if (!r) return; const y = v => (u.y + v) * K, t = v => String(Math.round(v)), put = (a, b, n, k) => { const c = cota(a, b, n, k, .82); c.traverse(o => { if (o.isLineSegments) { o.material.depthTest = false; o.renderOrder = 8; } }); g.add(c); };
+    if (r.cuba.tem && mostraTampo && alvo === 0) { // centro da cuba: até a lateral esquerda e até a parede
+      const yy = y(r.A + u.m.tampo.e) + .006, cx = r.cuba.x * K, cz = r.cuba.z * K; put([0, yy, cz], [cx, yy, cz], t(r.cuba.x), [0, 0, 1]); put([cx, yy, 0], [cx, yy, cz], t(r.cuba.z), [1, 0, 0]);
+    }
     if (alvo === 0) {
       const feito = {}; r.frentes.forEach(f => { const x = (f.x + Math.min(f.w * .22, 90)) * K, z = (f.z + 22) * K; const k = Math.round(f.y) + '|' + Math.round(f.h) + '|' + f.sel[0]; if (!feito[k]) { feito[k] = 1; put([x, y(f.y), z], [x, y(f.y + f.h), z], t(f.h), [1, 0, 0]); } });
       const baixo = r.frentes.filter(f => !r.frentes.some(o => o !== f && o.y < f.y - 5 && o.x < f.x + f.w - 5 && o.x + o.w > f.x + 5)); if (r.frentes.length > 1) baixo.forEach(f => put([f.x * K, y(f.y + Math.min(40, f.h * .2)), (f.z + 22) * K], [(f.x + f.w) * K, y(f.y + Math.min(40, f.h * .2)), (f.z + 22) * K], t(f.w), [0, 1, 0]));
@@ -278,7 +281,7 @@ window.criarCena = function (el, aoTocar) {
   return {
     montar, reenquadrar: () => { enquadrado = false; }, selecionar: i => { if (selU !== i) { selU = i; if (ultimo) fazCotas(); sujo = 2; } }, enquadrar, realcar, tam, abrir: v => { alvo = v ? 1 : 0; if (ultimo) fazCotas(); sujo = 2; }, aberto: () => alvo === 1,
     cotas: v => { mostraCotas = v; if (ultimo) fazCotas(); sujo = 2; },
-    tampo: v => { mostraTampo = v; if (tampoG) tampoG.visible = v; R.shadowMap.needsUpdate = true; sujo = 2; },
+    tampo: v => { mostraTampo = v; if (tampoG) tampoG.visible = v; if (ultimo) fazCotas(); R.shadowMap.needsUpdate = true; sujo = 2; },
     foto: () => new Promise(ok => { const c = cotasG && cotasG.visible, s = selId; realcar(null); pinta(); dom.toBlob(b => { realcar(s); ok(b); }, 'image/png'); }),
   };
 };
